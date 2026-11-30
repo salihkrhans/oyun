@@ -2,7 +2,7 @@
 // Kareli defter kağıdı dokusu (önbellekli), organik el çizimi kalın siyah bölge sınırları,
 // minimalist el çizimi kedi & X sembolleri, yumuşak kırmızı ihlal ve ipucu vurguları.
 
-import { CELL_EMPTY, CELL_MARK, CELL_CAT, CELL_AUTO_MARK, CELL_WRONG, getRegionColor } from '../config.js';
+import { CELL_EMPTY, CELL_MARK, CELL_CAT, CELL_WRONG, getRegionColor } from '../config.js';
 import { createPRNG } from '../engine/prng.js';
 
 export class BoardRenderer {
@@ -448,7 +448,7 @@ export class BoardRenderer {
     // 8. El çizimi kalın siyah bölge sınırları ve dış çerçeve
     this.drawHandDrawnRegionBorders(ctx, n, regions, ox, oy, cs);
 
-    // 9. Manuel X, Otomatik X, Hatalı Kırmızı X ve minimalist el çizimi kediler
+    // 9. Manuel X, Hatalı Kırmızı X ve minimalist el çizimi kediler
     for (let r = 0; r < n; r++) {
       const rowOff = r * n;
       for (let c = 0; c < n; c++) {
@@ -459,14 +459,12 @@ export class BoardRenderer {
         const ef = effectByIdx.get(idx);
 
         if (val === CELL_MARK) {
-          this.drawHandDrawnX(ctx, cx, cy, cs, idx, false);
-        } else if (val === CELL_AUTO_MARK) {
-          this.drawHandDrawnX(ctx, cx, cy, cs, idx, true);
+          this.drawHandDrawnX(ctx, cx, cy, cs, idx);
         } else if (val === CELL_WRONG) {
           const shakeX = ef && ef.type === 'wrong'
             ? Math.sin(ef.progress * Math.PI * 5) * (1 - ef.progress) * 4.5
             : 0;
-          this.drawHandDrawnX(ctx, cx + shakeX, cy, cs, idx, false, '#c92a2a');
+          this.drawHandDrawnX(ctx, cx + shakeX, cy, cs, idx, '#c92a2a');
         } else if (val === CELL_CAT) {
           const isConflicting = validation ? validation.conflictCells.has(idx) : false;
 
@@ -512,7 +510,7 @@ export class BoardRenderer {
           const c = idx - r * n;
           ctx.save();
           ctx.globalAlpha = 0.55 + 0.18 * pulse;
-          this.drawHandDrawnX(ctx, ox + c * cs, oy + r * cs, cs, idx, false, '#1b6d65');
+          this.drawHandDrawnX(ctx, ox + c * cs, oy + r * cs, cs, idx, '#1b6d65');
           ctx.restore();
         }
       }
@@ -574,19 +572,18 @@ export class BoardRenderer {
 
   /**
    * Minimalist el çizimi X (kedi olamaz) işareti.
-   * isAuto = true olduğunda otomatik bloke işaretleri daha ince ve hafif tonda çizilir.
    */
-  drawHandDrawnX(ctx, x, y, cs, seedIdx, isAuto = false, customColor = null) {
-    const pad = cs * (isAuto ? 0.35 : 0.30);
-    const jitter = ((seedIdx * 37) % 5 - 2) * (isAuto ? 0.25 : 0.45);
+  drawHandDrawnX(ctx, x, y, cs, seedIdx, customColor = null) {
+    const pad = cs * 0.30;
+    const jitter = ((seedIdx * 37) % 5 - 2) * 0.45;
     const x1 = x + pad;
     const y1 = y + pad;
     const x2 = x + cs - pad;
     const y2 = y + cs - pad;
 
     ctx.save();
-    ctx.strokeStyle = customColor || (isAuto ? 'rgba(34, 32, 29, 0.27)' : 'rgba(34, 32, 29, 0.62)');
-    ctx.lineWidth = isAuto ? Math.max(1.3, cs * 0.036) : Math.max(1.8, cs * 0.055);
+    ctx.strokeStyle = customColor || 'rgba(34, 32, 29, 0.62)';
+    ctx.lineWidth = Math.max(1.8, cs * 0.055);
     ctx.lineCap = 'round';
 
     ctx.beginPath();

@@ -1,9 +1,8 @@
 // Hücre durum sabitleri
-export const CELL_EMPTY = 0;     // Açılmamış boş kare
-export const CELL_MARK = 1;      // Oyuncunun güvenli koyduğu X (hata saymaz)
-export const CELL_CAT = 2;       // Bulunan ve sabitlenen gerçek kedi
-export const CELL_AUTO_MARK = 3; // Bulunan kedinin bloke ettiği ince otomatik X
-export const CELL_WRONG = 4;     // Kedi aranan ama kedi çıkmayan kare (kırmızı X)
+export const CELL_EMPTY = 0; // Açılmamış boş kare
+export const CELL_MARK = 1;  // Oyuncunun güvenli koyduğu X (hata saymaz)
+export const CELL_CAT = 2;   // Bulunan ve sabitlenen gerçek kedi
+export const CELL_WRONG = 3; // Kedi aranan ama kedi çıkmayan kare (kırmızı X)
 
 // Sabit 8×8 oyun yapılandırması
 export const BOARD_SIZE = 8;

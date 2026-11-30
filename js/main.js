@@ -7,13 +7,12 @@ import {
   CELL_EMPTY,
   CELL_MARK,
   CELL_CAT,
-  CELL_AUTO_MARK,
   CELL_WRONG,
   BOARD_SIZE,
   MAX_MISTAKES,
 } from './config.js';
 import { generatePuzzle } from './engine/generator.js';
-import { validateBoard, computeCatBlockedMask } from './engine/validator.js';
+import { validateBoard } from './engine/validator.js';
 import { computeSmartHint } from './engine/hintEngine.js';
 import { BoardRenderer } from './ui/renderer.js';
 import { BoardInput } from './ui/input.js';
@@ -30,7 +29,6 @@ class CatLogicGame {
     this.hoverCell = null;
     this.isSolved = false;
     this.isGameOver = false;
-    this.autoMarkEnabled = true;
     this.statusFlashMsg = '';
     this.statusFlashUntil = 0;
     this.cellEffects = [];
@@ -56,7 +54,6 @@ class CatLogicGame {
     this.hudTimer = document.getElementById('hud-timer');
     this.hudStatus = document.getElementById('hud-status');
 
-    this.btnAutoX = document.getElementById('btn-auto-x');
     this.btnUndo = document.getElementById('btn-undo');
     this.btnReset = document.getElementById('btn-reset');
     this.btnHint = document.getElementById('btn-hint');
@@ -101,12 +98,10 @@ class CatLogicGame {
     });
 
     this.bindEvents();
-    this.updateAutoMarkButton();
     this.startNewPuzzle();
   }
 
   bindEvents() {
-    this.btnAutoX.addEventListener('click', () => this.toggleAutoMark());
     this.btnUndo.addEventListener('click', () => this.undo());
     this.btnReset.addEventListener('click', () => this.confirmAndReset());
     this.btnHint.addEventListener('click', () => this.requestHint());
@@ -258,8 +253,8 @@ class CatLogicGame {
     if (!this.puzzle || !this.board || this.isSolved || this.isGameOver) return;
     if (this.board[idx] === CELL_CAT || this.board[idx] === CELL_WRONG) return;
 
-    // Açık bir kediyle çakışan karelerde (Otomatik X açık ya da kapalı olsun) ceza yazmadan uyar
-    if (this.board[idx] === CELL_AUTO_MARK || (this.validation && this.validation.blockedByCat[idx])) {
+    // Açık bir kediyle çakışan karelerde çift dokunuşta ceza yazmadan uyar
+    if (this.validation && this.validation.blockedByCat[idx]) {
       this.statusFlashMsg = 'Bu kare açık bir kedi tarafından bloke ediliyor!';
       this.statusFlashUntil = performance.now() + 2200;
       this.updateHud();
@@ -283,7 +278,6 @@ class CatLogicGame {
       this.pushCellEffect(idx, 'found', 460);
       this.statusFlashMsg = `Harika! (${r + 1},${c + 1}) karesindeki gizli kediyi buldun.`;
       this.statusFlashUntil = performance.now() + 1800;
-      this.syncAutoMarks();
       this.recomputeValidation();
     } else {
       // Kedi yok: kırmızı X işaretle, hata sayacını 1 artır
@@ -315,47 +309,6 @@ class CatLogicGame {
       startMs: performance.now(),
       durationMs,
     });
-  }
-
-  toggleAutoMark() {
-    this.autoMarkEnabled = !this.autoMarkEnabled;
-    this.updateAutoMarkButton();
-    this.syncAutoMarks();
-    this.recomputeValidation();
-    this.updateHud();
-    this.renderBoard();
-  }
-
-  updateAutoMarkButton() {
-    if (!this.btnAutoX) return;
-    this.btnAutoX.classList.toggle('active', this.autoMarkEnabled);
-    this.btnAutoX.setAttribute('aria-pressed', String(this.autoMarkEnabled));
-    this.btnAutoX.textContent = this.autoMarkEnabled ? 'Otomatik X: Açık' : 'Otomatik X: Kapalı';
-  }
-
-  /**
-   * Otomatik X açıksa bulunan kedilerin bloke ettiği boş kareleri ince X ile işaretler,
-   * manuel X'lere ve kırmızı hatalı X'lere dokunmaz.
-   */
-  syncAutoMarks() {
-    if (!this.board || !this.puzzle) return;
-    if (!this.autoMarkEnabled) {
-      for (let i = 0; i < this.board.length; i++) {
-        if (this.board[i] === CELL_AUTO_MARK) {
-          this.board[i] = CELL_EMPTY;
-        }
-      }
-      return;
-    }
-
-    const blocked = computeCatBlockedMask(BOARD_SIZE, this.puzzle.regions, this.board);
-    for (let i = 0; i < this.board.length; i++) {
-      if (this.board[i] === CELL_EMPTY && blocked[i]) {
-        this.board[i] = CELL_AUTO_MARK;
-      } else if (this.board[i] === CELL_AUTO_MARK && !blocked[i]) {
-        this.board[i] = CELL_EMPTY;
-      }
-    }
   }
 
   recomputeValidation() {
@@ -390,7 +343,6 @@ class CatLogicGame {
       this.moveCount = Math.max(0, this.moveCount - 1);
     }
     this.clearHint();
-    this.syncAutoMarks();
     this.recomputeValidation();
     this.updateHud();
     this.renderBoard();
@@ -465,7 +417,6 @@ class CatLogicGame {
       if (changes.length > 0) {
         this.undoStack.push(changes);
         this.moveCount++;
-        this.syncAutoMarks();
         this.recomputeValidation();
         this.updateHud();
         this.renderBoard();

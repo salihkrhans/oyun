@@ -4,7 +4,7 @@
 // - Sağ Tık: Güvenli X aç/kapat (hata saymaz)
 // - Basılı Tutup Sürükleme: Hata yemeden seri şekilde güvenli X çizer veya siler (tek Batch Undo)
 
-import { CELL_EMPTY, CELL_MARK, CELL_CAT, CELL_AUTO_MARK, CELL_WRONG } from '../config.js';
+import { CELL_EMPTY, CELL_MARK, CELL_CAT, CELL_WRONG } from '../config.js';
 
 const DOUBLE_TAP_MS = 350;
 const TOUCH_DRAG_MIN_PX = 10;
@@ -112,8 +112,8 @@ export class BoardInput {
   applyDragSafeMark(idx) {
     if (this.dragChanges.has(idx)) return;
     const current = this.cb.getCellValue(idx);
-    // Bulunan kedi, otomatik X veya kırmızı hatalı X karelerine sürükleme dokunmaz
-    if (current === CELL_CAT || current === CELL_AUTO_MARK || current === CELL_WRONG) return;
+    // Bulunan kedi veya kırmızı hatalı X karelerine sürükleme dokunmaz
+    if (current === CELL_CAT || current === CELL_WRONG) return;
 
     if (this.dragTargetVal === CELL_MARK && current === CELL_EMPTY) {
       this.dragChanges.set(idx, { prev: CELL_EMPTY, next: CELL_MARK });
@@ -183,14 +183,13 @@ export class BoardInput {
     // Sağ tık: her zaman yalnızca güvenli X aç/kapat (çift tık tetiklemez)
     if (button === 2) {
       this.lastTap = null;
-      if (current === CELL_AUTO_MARK) return;
       const next = current === CELL_MARK ? CELL_EMPTY : CELL_MARK;
       this.cb.onLiveSafeMark(idx, next);
       this.cb.onSafeMarkBatchCommit([{ idx, prev: current, next }]);
       return;
     }
 
-    // Sol tık / Dokunuş: 320 ms içinde aynı kareye 2. dokunuş mu kontrol et
+    // Sol tık / Dokunuş: 350 ms içinde aynı kareye 2. dokunuş mu kontrol et
     const now = performance.now();
     const isDoubleTap =
       this.lastTap !== null &&
@@ -201,12 +200,6 @@ export class BoardInput {
       const revertLastTap = this.lastTap.didSingleTapToggle;
       this.lastTap = null;
       this.cb.onDoubleTapProbeCat(idx, revertLastTap);
-      return;
-    }
-
-    // Otomatik bloke edilmiş kareye tek tıkta değişiklik yapma ama çift tık uyarısı için kaydet
-    if (current === CELL_AUTO_MARK) {
-      this.lastTap = { idx, time: now, didSingleTapToggle: false };
       return;
     }
 

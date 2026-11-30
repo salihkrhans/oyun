@@ -339,16 +339,6 @@ body {
   background: #f8dc92;
 }
 
-.btn-toggle.active {
-  background: #dff3ea;
-  border-color: var(--accent-green);
-  color: #165936;
-}
-
-.btn-toggle.active:hover:not(:disabled) {
-  background: #cdebd9;
-}
-
 .btn-primary {
   background: #22201d;
   color: #fffdf8;
@@ -565,10 +555,6 @@ body {
     min-height: 44px;
     padding: 8px 8px;
     font-size: 0.8rem;
-  }
-
-  .controls-row #btn-new {
-    grid-column: 1 / -1;
   }
 
   .hint-popover {
