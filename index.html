@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kedi Mantık Bulmacası</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#22201d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 14 L8 6 L14 11 C15.3 10.7 16.7 10.7 18 11 L24 6 L25 14 C26.5 16.5 26 21 23 23.5 C20.5 25.5 11.5 25.5 9 23.5 C6 21 5.5 16.5 7 14 Z" fill="#fffdf8" />
+            <circle cx="12.5" cy="16.5" r="1.3" fill="#22201d" stroke="none" />
+            <circle cx="19.5" cy="16.5" r="1.3" fill="#22201d" stroke="none" />
+            <path d="M15 19 L16 20 L17 19" />
+          </svg>
+        </div>
+        <div>
+          <h1>Kedi Mantık Bulmacası</h1>
+          <p>Bitmask Exact Cover + Karşı-Örnekli Üretici &amp; 7 Katmanlı Çıkarım</p>
+        </div>
+      </div>
+
+      <nav class="difficulty-bar" id="difficulty-bar" aria-label="Zorluk seviyeleri">
+        <button class="diff-btn" data-difficulty="easy">Kolay <span class="badge">6×6</span></button>
+        <button class="diff-btn active" data-difficulty="medium">Orta <span class="badge">8×8</span></button>
+        <button class="diff-btn" data-difficulty="hard">Zor <span class="badge">10×10</span></button>
+        <button class="diff-btn" data-difficulty="stress">Stres Testi <span class="badge">14×14</span></button>
+      </nav>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- Sol: Oyun Tahtası ve Kontroller -->
+      <section class="card board-panel">
+        <div class="hud-strip">
+          <div class="hud-metrics">
+            <div class="hud-pill">Kedi: <strong id="hud-cats">0 / 8</strong></div>
+            <div class="hud-pill">Hamle: <strong id="hud-moves">0</strong></div>
+            <div class="hud-pill">Süre: <strong id="hud-timer">00:00</strong></div>
+          </div>
+          <div class="hud-status" id="hud-status">Hazır</div>
+        </div>
+
+        <div class="victory-banner hidden" id="victory-banner" role="status">
+          <div id="victory-text"><strong>Tebrikler!</strong> Bulmacayı başarıyla çözdün.</div>
+          <button class="btn btn-primary btn-sm" id="btn-victory-next">Yeni Bulmaca</button>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="game-canvas" aria-label="Kedi Mantık Bulmacası Tahtası"></canvas>
+          <div class="stage-overlay hidden" id="loading-overlay">
+            <div class="spinner" aria-hidden="true"></div>
+            <div id="loading-text">Benzersiz çözümlü harita üretiliyor...</div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="controls-group">
+            <button class="btn" id="btn-undo" disabled title="Son hamleyi geri al (Ctrl+Z)">Geri Al</button>
+            <button class="btn" id="btn-reset" title="Tahtayı temizle (R)">Sıfırla</button>
+          </div>
+          <div class="controls-group">
+            <button class="btn btn-hint" id="btn-hint" title="Mantıksal ipucu al (H)">Akıllı İpucu</button>
+            <button class="btn btn-primary" id="btn-new" title="Yeni bulmaca üret (N)">Yeni Bulmaca</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sağ: Akıllı İpucu, Canlı Telemetri, Kurallar -->
+      <aside class="side-column">
+        <section class="card hint-card" aria-live="polite">
+          <h2 class="card-title">
+            <span>Akıllı İpucu Motoru</span>
+            <span class="tag">7 Katman</span>
+          </h2>
+          <p class="hint-empty" id="hint-empty">
+            Takıldığında <strong>Akıllı İpucu</strong> düğmesine bas. Motor, gizli çözüme bakmadan yalnızca mevcut tahtadan mantıksal çıkarım üretir ve ilgili kareleri vurgular.
+          </p>
+          <div class="hint-content hidden" id="hint-content">
+            <div class="hint-meta">
+              <span class="hint-level-pill" id="hint-level-pill">Seviye 2</span>
+              <span class="hint-time" id="hint-time">0.4 ms</span>
+            </div>
+            <p class="hint-text" id="hint-text"></p>
+            <div class="hint-actions">
+              <button class="btn btn-hint btn-sm" id="btn-apply-hint">Hamleyi Uygula</button>
+              <button class="btn btn-sm" id="btn-dismiss-hint">Kapat</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card telemetry-card">
+          <h2 class="card-title">
+            <span>Canlı Algoritma Telemetrisi</span>
+            <span class="tag" id="tel-size-tag">8×8</span>
+          </h2>
+
+          <div class="telemetry-proof pending" id="tel-proof">
+            <span id="tel-proof-text">Üretim bekleniyor...</span>
+            <span id="tel-sla-tag">—</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="metric-box">
+              <span class="metric-label">Üretim Süresi</span>
+              <span class="metric-value" id="tel-gen-ms">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Toplam Backtrack</span>
+              <span class="metric-value" id="tel-backtracks">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Çözücü Çağrısı / Revizyon</span>
+              <span class="metric-value" id="tel-refinements">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Ziyaret Edilen Düğüm</span>
+              <span class="metric-value" id="tel-nodes">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Final Tekillik Doğrulama</span>
+              <span class="metric-value" id="tel-verify">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Çalışma Ortamı</span>
+              <span class="metric-value" id="tel-runtime">—</span>
+            </div>
+          </div>
+
+          <div class="telemetry-footer">
+            <span>Seed: <strong id="tel-seed">—</strong></span>
+            <span>Yeniden Başlatma: <strong id="tel-restarts">0</strong></span>
+          </div>
+        </section>
+
+        <section class="card rules-card">
+          <h2 class="card-title">
+            <span>Oyun Kuralları</span>
+            <span class="tag">4 Kural</span>
+          </h2>
+          <ol class="rules-list">
+            <li>Her satırda tam olarak <strong>1 kedi</strong> bulunmalı.</li>
+            <li>Her sütunda tam olarak <strong>1 kedi</strong> bulunmalı.</li>
+            <li>Her renkli bölgede tam olarak <strong>1 kedi</strong> bulunmalı.</li>
+            <li>Kediler yatay, dikey veya <strong>çapraz</strong> olarak birbirine temas edemez.</li>
+          </ol>
+          <p class="controls-tip">
+            <strong>Kontroller:</strong> Tıklayarak <code>Boş → X → Kedi → Boş</code> döngüsünde geçiş yap. Boş karelerde basılı tutup sürükleyerek seri <code>X</code> çizebilirsin. Kısayollar: <kbd>Ctrl+Z</kbd> Geri Al, <kbd>H</kbd> İpucu, <kbd>N</kbd> Yeni Bulmaca.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

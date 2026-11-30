@@ -1,0 +1,565 @@
+:root {
+  --bg-desk: #f4efe4;
+  --bg-paper: #fffdf8;
+  --grid-line: rgba(114, 146, 178, 0.16);
+  --ink: #22201d;
+  --ink-soft: #5a544c;
+  --ink-muted: #8a8277;
+  --border-ink: #22201d;
+  --accent-warm: #e89b3c;
+  --accent-teal: #2a8c82;
+  --accent-red: #d94848;
+  --accent-green: #237a4b;
+  --shadow-ink: 4px 4px 0 rgba(34, 32, 29, 0.9);
+  --shadow-soft: 2px 2px 0 rgba(34, 32, 29, 0.85);
+  --radius: 12px;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  background-color: var(--bg-desk);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 18px 36px;
+}
+
+/* Üst Başlık ve Zorluk Seçici */
+.top-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  background: var(--bg-paper);
+  border: 2.5px solid var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #fce8b2;
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 var(--border-ink);
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.difficulty-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diff-btn {
+  appearance: none;
+  border: 2px solid var(--border-ink);
+  background: #fbf8f1;
+  color: var(--ink);
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.diff-btn:hover {
+  background: #f4ecdb;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border-ink);
+}
+
+.diff-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.diff-btn.active {
+  background: #22201d;
+  color: #fffdf8;
+}
+
+.diff-btn .badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(34, 32, 29, 0.1);
+}
+
+.diff-btn.active .badge {
+  background: rgba(255, 253, 248, 0.2);
+}
+
+/* Ana İki Sütunlu Düzen */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.card {
+  background: var(--bg-paper);
+  border: 2.5px solid var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  padding: 16px;
+}
+
+/* Sol Alan: İstatistik Şeridi, Tahta, Kontrol Düğmeleri */
+.board-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hud-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed rgba(34, 32, 29, 0.22);
+}
+
+.hud-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #f8f3e8;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.hud-pill strong {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.hud-status {
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-ink);
+  background: #e8f5ee;
+  color: var(--accent-green);
+}
+
+.hud-status.has-conflict {
+  background: #fdecec;
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+}
+
+.hud-status.is-solved {
+  background: #fce8b2;
+  color: var(--ink);
+}
+
+.canvas-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0;
+  min-height: 320px;
+}
+
+#game-canvas {
+  display: block;
+  max-width: 100%;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 8px;
+}
+
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255, 253, 248, 0.86);
+  backdrop-filter: blur(2px);
+  border-radius: 10px;
+  z-index: 5;
+  text-align: center;
+  padding: 20px;
+}
+
+.stage-overlay.hidden {
+  display: none;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3.5px solid rgba(34, 32, 29, 0.16);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.victory-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #e3f4e8;
+  border: 2px solid var(--accent-green);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.victory-banner.hidden {
+  display: none;
+}
+
+.victory-banner strong {
+  color: #165936;
+}
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding-top: 6px;
+}
+
+.controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  appearance: none;
+  border: 2px solid var(--border-ink);
+  background: #fffdf8;
+  color: var(--ink);
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.08s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #f4ecdb;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border-ink);
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-hint {
+  background: #fce8b2;
+}
+
+.btn-hint:hover:not(:disabled) {
+  background: #f8dc92;
+}
+
+.btn-primary {
+  background: #22201d;
+  color: #fffdf8;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #3a3630;
+}
+
+.btn-sm {
+  padding: 6px 11px;
+  font-size: 0.8rem;
+}
+
+/* Sağ Sütun: Akıllı İpucu, Telemetri, Kurallar */
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.card-title .tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-ink);
+  background: #f6f0e4;
+}
+
+/* Akıllı İpucu Kartı */
+.hint-card {
+  background: #fffcf3;
+}
+
+.hint-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.hint-content.hidden {
+  display: none;
+}
+
+.hint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.hint-level-pill {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fce8b2;
+  border: 1.5px solid var(--border-ink);
+}
+
+.hint-level-pill.is-fix {
+  background: #fdecec;
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+}
+
+.hint-time {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+}
+
+.hint-text {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.hint-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Canlı Algoritma Telemetrisi Paneli */
+.telemetry-proof {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--accent-green);
+  background: #eaf7ef;
+  color: #165936;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.telemetry-proof.pending {
+  border-color: var(--accent-warm);
+  background: #fef6e4;
+  color: #8a5308;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.metric-box {
+  padding: 8px 10px;
+  background: #f8f4eb;
+  border: 1.5px solid rgba(34, 32, 29, 0.22);
+  border-radius: 8px;
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  margin-bottom: 3px;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.metric-value.sla-ok {
+  color: var(--accent-green);
+}
+
+.metric-value.sla-warn {
+  color: #a85e06;
+}
+
+.telemetry-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(34, 32, 29, 0.2);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+/* Kurallar Kartı */
+.rules-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.rules-list li + li {
+  margin-top: 4px;
+}
+
+.controls-tip {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: #f8f3e8;
+  border-radius: 8px;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.controls-tip kbd {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 1px 5px;
+  border: 1px solid rgba(34, 32, 29, 0.4);
+  border-radius: 4px;
+  background: #fffdf8;
+  color: var(--ink);
+}
+
+@media (max-width: 920px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .top-header {
+    padding: 12px 14px;
+  }
+}
