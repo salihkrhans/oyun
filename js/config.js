@@ -1,47 +1,23 @@
 // Hücre durum sabitleri
-export const CELL_EMPTY = 0;
-export const CELL_MARK = 1; // X (Kedi olamaz)
-export const CELL_CAT = 2;  // Kedi
+export const CELL_EMPTY = 0;     // Açılmamış boş kare
+export const CELL_MARK = 1;      // Oyuncunun güvenli koyduğu X (hata saymaz)
+export const CELL_CAT = 2;       // Bulunan ve sabitlenen gerçek kedi
+export const CELL_AUTO_MARK = 3; // Bulunan kedinin bloke ettiği ince otomatik X
+export const CELL_WRONG = 4;     // Kedi aranan ama kedi çıkmayan kare (kırmızı X)
 
-// Zorluk profilleri ve hedef SLA süreleri
-export const DIFFICULTIES = {
-  easy: {
-    id: 'easy',
-    label: 'Kolay',
-    size: 6,
-    badge: '6×6',
-    targetMs: 5,
-    slaMs: 15,
-  },
-  medium: {
-    id: 'medium',
-    label: 'Orta',
-    size: 8,
-    badge: '8×8',
-    targetMs: 15,
-    slaMs: 40,
-  },
-  hard: {
-    id: 'hard',
-    label: 'Zor',
-    size: 10,
-    badge: '10×10',
-    targetMs: 40,
-    slaMs: 120,
-  },
-  stress: {
-    id: 'stress',
-    label: 'Stres Testi',
-    size: 14,
-    badge: '14×14',
-    targetMs: 180,
-    slaMs: 600,
-  },
+// Sabit 8×8 oyun yapılandırması
+export const BOARD_SIZE = 8;
+export const MAX_MISTAKES = 3;
+
+export const BOARD_CONFIG = {
+  size: BOARD_SIZE,
+  badge: '8×8',
+  label: '8×8 Klasik',
+  targetMs: 15,
+  slaMs: 40,
 };
 
-export const DEFAULT_DIFFICULTY = 'medium';
-
-// 14 farklı bölge için defter kağıdı estetiğine uygun pastel renkler ve Türkçe adları
+// 8 farklı renkli bölge için yüksek kontrastlı defter kağıdı pastel paleti
 export const REGION_PALETTE = [
   { fill: '#F9D5D3', name: 'Gül Kurusu' },
   { fill: '#FCE8B2', name: 'Sarı' },
@@ -51,12 +27,6 @@ export const REGION_PALETTE = [
   { fill: '#FAD6B5', name: 'Şeftali' },
   { fill: '#BFEAE0', name: 'Nane' },
   { fill: '#F4C7E0', name: 'Pembe' },
-  { fill: '#E2E7B3', name: 'Limon' },
-  { fill: '#C8D3F5', name: 'Buz Mavisi' },
-  { fill: '#E8D4BE', name: 'Bej' },
-  { fill: '#D0EBC8', name: 'Adaçayı' },
-  { fill: '#F3C8C2', name: 'Mercan' },
-  { fill: '#D8D3E8', name: 'Lila' },
 ];
 
 export function getRegionColor(regionId) {

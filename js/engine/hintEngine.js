@@ -1,7 +1,9 @@
-// 7 Katmanlı İnsan Mantığı Çıkarım (Akıllı İpucu) Motoru
-// Gizli çözüme bakmadan yalnızca mevcut tahta durumundan mantıksal çıkarım üretir.
+// 7 Katmanlı İnsan Mantığı Çıkarım (Akıllı İpucu) Motoru (8×8 Gizli Kedi Modu)
+// Gizli çözüme bakmadan yalnızca mevcut tahta durumundan mantıksal çıkarım üretir;
+// yalnızca oyuncunun hatalı bir güvenli X yüzünden tahtayı çözümsüz bırakması hâlinde
+// gizli kediyi ifşa etmeden (spoiler vermeden) ilgili hatalı X'i kaldırmayı önerir.
 
-import { CELL_EMPTY, CELL_CAT, getRegionName } from '../config.js';
+import { CELL_EMPTY, CELL_MARK, CELL_CAT, getRegionName } from '../config.js';
 import { validateBoard } from './validator.js';
 import { popcount16, ctz16, solvePuzzle } from './solver.js';
 
@@ -11,8 +13,22 @@ function fmtCell(n, idx) {
   return `${r}. satır, ${c}. sütun`;
 }
 
+function fmtCoord(n, idx) {
+  const r = ((idx / n) | 0) + 1;
+  const c = (idx % n) + 1;
+  return `(${r},${c})`;
+}
+
 function fmtRegion(g) {
   return `${getRegionName(g)} bölge`;
+}
+
+function fmtRegionList(regionIds) {
+  const names = regionIds.map((g) => getRegionName(g));
+  if (names.length === 1) return `${names[0]} bölgesinin`;
+  if (names.length === 2) return `${names[0]} ve ${names[1]} bölgelerinin`;
+  const last = names[names.length - 1];
+  return `${names.slice(0, -1).join(', ')} ve ${last} bölgelerinin`;
 }
 
 function makeHint(t0, payload) {
@@ -23,14 +39,72 @@ function makeHint(t0, payload) {
 }
 
 /**
- * Mevcut tahta için katmanlı insan mantığıyla bir sonraki kesin hamleyi bulur.
+ * Oyuncunun yanlışlıkla gerçek bir kedi karesine koyduğu güvenli X'i tespit eder.
+ * Gizli kediyi doğrudan açmak (spoiler) yerine yalnızca hatalı X işaretini kaldırmayı önerir.
  */
-export function computeSmartHint(n, regions, board) {
+function buildWrongMarkRecoveryHint(n, regions, board, solution, validation, t0) {
+  if (!solution || solution.length !== n) return null;
+
+  const primaryDeadlock = validation.deadlockUnits.length > 0 ? validation.deadlockUnits[0] : null;
+  const wrongMarks = [];
+
+  for (let r = 0; r < n; r++) {
+    const c = solution[r];
+    const idx = r * n + c;
+    if (board[idx] === CELL_MARK) {
+      wrongMarks.push({ r, c, g: regions[idx], idx });
+    }
+  }
+
+  if (wrongMarks.length === 0) return null;
+
+  if (primaryDeadlock) {
+    wrongMarks.sort((a, b) => {
+      const inA =
+        (primaryDeadlock.type === 'row' && a.r === primaryDeadlock.id) ||
+        (primaryDeadlock.type === 'col' && a.c === primaryDeadlock.id) ||
+        (primaryDeadlock.type === 'region' && a.g === primaryDeadlock.id)
+          ? 1
+          : 0;
+      const inB =
+        (primaryDeadlock.type === 'row' && b.r === primaryDeadlock.id) ||
+        (primaryDeadlock.type === 'col' && b.c === primaryDeadlock.id) ||
+        (primaryDeadlock.type === 'region' && b.g === primaryDeadlock.id)
+          ? 1
+          : 0;
+      return inB - inA;
+    });
+  }
+
+  const wm = wrongMarks[0];
+  const explanation = primaryDeadlock
+    ? `${fmtCoord(n, wm.idx)} karesindeki güvenli X işareti ${primaryDeadlock.label} için geçerli kare bırakmıyor; bu karedeki X işaretini kaldırmalısın.`
+    : `${fmtCoord(n, wm.idx)} karesindeki güvenli X işareti tahtayı çözümsüz bırakıyor; bu karedeki X işaretini kaldırmalısın.`;
+
+  return makeHint(t0, {
+    level: 0,
+    ruleName: 'Hatalı X Düzeltmesi',
+    action: 'clear-mark',
+    targets: [wm.idx],
+    highlightUnits: {
+      rows: primaryDeadlock && primaryDeadlock.type === 'row' ? [primaryDeadlock.id] : [],
+      cols: primaryDeadlock && primaryDeadlock.type === 'col' ? [primaryDeadlock.id] : [],
+      regions: primaryDeadlock && primaryDeadlock.type === 'region' ? [primaryDeadlock.id] : [],
+      focusCells: [wm.idx],
+    },
+    explanation,
+  });
+}
+
+/**
+ * Mevcut 8×8 tahta için katmanlı insan mantığıyla bir sonraki kesin hamleyi bulur.
+ */
+export function computeSmartHint(n, regions, board, solution = null) {
   const t0 = performance.now();
   const validation = validateBoard(n, regions, board);
 
   // =========================================================================
-  // SEVİYE 0: Çözüm tamamlandı mı veya aktif kural ihlali var mı?
+  // SEVİYE 0: Tamamlanma ve çıkmaz (kilitli birim) kontrolü
   // =========================================================================
   if (validation.isSolved) {
     return makeHint(t0, {
@@ -39,44 +113,31 @@ export function computeSmartHint(n, regions, board) {
       action: 'complete',
       targets: [],
       highlightUnits: { rows: [], cols: [], regions: [], focusCells: [] },
-      explanation: 'Tebrikler! Tüm kediler kurallara tam uyacak şekilde yerleştirildi.',
+      explanation: 'Tebrikler! 8 gizli kedinin tamamı kurallara uygun şekilde bulundu.',
     });
   }
 
-  if (!validation.isValid) {
-    const reasons = [];
-    if (validation.conflictRows.size > 0) {
-      const list = [...validation.conflictRows].map((r) => `${r + 1}.`).join(', ');
-      reasons.push(`${list} satırda birden fazla kedi var`);
-    }
-    if (validation.conflictCols.size > 0) {
-      const list = [...validation.conflictCols].map((c) => `${c + 1}.`).join(', ');
-      reasons.push(`${list} sütunda birden fazla kedi var`);
-    }
-    if (validation.conflictRegions.size > 0) {
-      const list = [...validation.conflictRegions].map((g) => fmtRegion(g)).join(', ');
-      reasons.push(`${list} içinde birden fazla kedi var`);
-    }
-    if (validation.adjacentPairs.length > 0) {
-      reasons.push('birbirine komşu (yatay, dikey veya çapraz) kediler temas ediyor');
-    }
+  if (validation.hasDeadlock) {
+    const recovery = buildWrongMarkRecoveryHint(n, regions, board, solution, validation, t0);
+    if (recovery) return recovery;
 
+    const u = validation.deadlockUnits[0];
     return makeHint(t0, {
       level: 0,
-      ruleName: 'Kural İhlali Uyarısı',
+      ruleName: 'Çıkmaz Tespiti',
       action: 'fix',
-      targets: [...validation.conflictCells],
+      targets: [],
       highlightUnits: {
-        rows: [...validation.conflictRows],
-        cols: [...validation.conflictCols],
-        regions: [...validation.conflictRegions],
-        focusCells: [...validation.conflictCells],
+        rows: u.type === 'row' ? [u.id] : [],
+        cols: u.type === 'col' ? [u.id] : [],
+        regions: u.type === 'region' ? [u.id] : [],
+        focusCells: [],
       },
-      explanation: `Devam etmeden önce mevcut çakışmayı düzeltmelisin: ${reasons.join('; ')}.`,
+      explanation: `${u.label} için geçerli boş kare kalmadı! Önceki güvenli X işaretlerini gözden geçirmelisin.`,
     });
   }
 
-  // Yerleştirilmiş kedileri ve tamamlanan birimleri topla
+  // Açılmış kedileri ve tamamlanan birimleri topla
   const rowHasCat = new Uint8Array(n);
   const colHasCat = new Uint8Array(n);
   const regHasCat = new Uint8Array(n);
@@ -95,8 +156,52 @@ export function computeSmartHint(n, regions, board) {
     }
   }
 
+  // Aday haritasını oluştur (tüm boş ve açık kedilerce bloke edilmemiş kareler)
+  const candRowMask = new Uint16Array(n);
+  const rowCands = Array.from({ length: n }, () => []);
+  const colCands = Array.from({ length: n }, () => []);
+  const regCands = Array.from({ length: n }, () => []);
+  const allCands = [];
+  let hasManualMarks = false;
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const idx = r * n + c;
+      if (board[idx] === CELL_MARK) hasManualMarks = true;
+      if (rowHasCat[r] || colHasCat[c]) continue;
+      const g = regions[idx];
+      if (regHasCat[g]) continue;
+      if (validation.blockedByCat[idx]) continue;
+      if (board[idx] !== CELL_EMPTY) continue;
+
+      candRowMask[r] |= 1 << c;
+      rowCands[r].push(idx);
+      colCands[c].push(idx);
+      regCands[g].push(idx);
+      allCands.push(idx);
+    }
+  }
+
+  // Oyuncunun koyduğu bir güvenli X tahtayı çözümsüz bıraktıysa,
+  // yanıltıcı çıkarım üretmeden önce hatalı X'i kaldırmayı öner (spoiler vermeden!)
+  if (hasManualMarks) {
+    const preFixedCats = new Int8Array(n);
+    preFixedCats.fill(-1);
+    for (const cat of catCoords) preFixedCats[cat.r] = cat.c;
+    const preCheck = solvePuzzle(n, regions, {
+      limit: 1,
+      maxNodes: 25000,
+      initialRowMasks: buildSolverRowMasks(n, candRowMask, preFixedCats),
+      fixedCats: preFixedCats,
+    });
+    if (!preCheck.hitNodeLimit && preCheck.solutions.length === 0) {
+      const recovery = buildWrongMarkRecoveryHint(n, regions, board, solution, validation, t0);
+      if (recovery) return recovery;
+    }
+  }
+
   // =========================================================================
-  // SEVİYE 1: Temel Eleme (Yerleştirilmiş kedilerin satır/sütun/bölge/komşuları)
+  // SEVİYE 1: Temel Eleme (Bulunan kedilerin satır/sütun/bölge/8-komşuları)
   // =========================================================================
   for (const cat of catCoords) {
     const eliminations = [];
@@ -130,68 +235,6 @@ export function computeSmartHint(n, regions, board) {
     }
   }
 
-  // Aday haritasını oluştur (tüm boş ve bloklanmamış kareler)
-  const candRowMask = new Uint16Array(n);
-  const rowCands = Array.from({ length: n }, () => []);
-  const colCands = Array.from({ length: n }, () => []);
-  const regCands = Array.from({ length: n }, () => []);
-  const allCands = [];
-
-  for (let r = 0; r < n; r++) {
-    if (rowHasCat[r]) continue;
-    for (let c = 0; c < n; c++) {
-      if (colHasCat[c]) continue;
-      const idx = r * n + c;
-      const g = regions[idx];
-      if (regHasCat[g]) continue;
-      if (board[idx] !== CELL_EMPTY) continue;
-
-      candRowMask[r] |= 1 << c;
-      rowCands[r].push(idx);
-      colCands[c].push(idx);
-      regCands[g].push(idx);
-      allCands.push(idx);
-    }
-  }
-
-  // Boş kalan (çözümsüz) birim kontrolü (Seviye 0 çelişki)
-  for (let g = 0; g < n; g++) {
-    if (!regHasCat[g] && regCands[g].length === 0) {
-      return makeHint(t0, {
-        level: 0,
-        ruleName: 'Çelişki Tespiti',
-        action: 'fix',
-        targets: [],
-        highlightUnits: { rows: [], cols: [], regions: [g], focusCells: [] },
-        explanation: `${fmtRegion(g)} içinde kedi yerleştirilebilecek hiçbir boş kare kalmadı! Önceki bir kedi yerleşimini veya X işaretini geri almalısın.`,
-      });
-    }
-  }
-  for (let r = 0; r < n; r++) {
-    if (!rowHasCat[r] && rowCands[r].length === 0) {
-      return makeHint(t0, {
-        level: 0,
-        ruleName: 'Çelişki Tespiti',
-        action: 'fix',
-        targets: [],
-        highlightUnits: { rows: [r], cols: [], regions: [], focusCells: [] },
-        explanation: `${r + 1}. satırda kedi yerleştirilebilecek hiçbir boş kare kalmadı! Önceki bir hamleni geri almalısın.`,
-      });
-    }
-  }
-  for (let c = 0; c < n; c++) {
-    if (!colHasCat[c] && colCands[c].length === 0) {
-      return makeHint(t0, {
-        level: 0,
-        ruleName: 'Çelişki Tespiti',
-        action: 'fix',
-        targets: [],
-        highlightUnits: { rows: [], cols: [c], regions: [], focusCells: [] },
-        explanation: `${c + 1}. sütunda kedi yerleştirilebilecek hiçbir boş kare kalmadı! Önceki bir hamleni geri almalısın.`,
-      });
-    }
-  }
-
   // =========================================================================
   // SEVİYE 2: Tek Kalan Kare (Hidden / Naked Single)
   // =========================================================================
@@ -204,7 +247,7 @@ export function computeSmartHint(n, regions, board) {
         action: 'cat',
         targets: [target],
         highlightUnits: { rows: [], cols: [], regions: [g], focusCells: [target] },
-        explanation: `${fmtRegion(g)} içinde kedi konabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Buraya kesinlikle kedi yerleşir.`,
+        explanation: `${fmtRegion(g)} içinde gizli kedi bulunabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Gizli kedi kesinlikle bu karededir.`,
       });
     }
   }
@@ -217,7 +260,7 @@ export function computeSmartHint(n, regions, board) {
         action: 'cat',
         targets: [target],
         highlightUnits: { rows: [r], cols: [], regions: [], focusCells: [target] },
-        explanation: `${r + 1}. satırda kedi konabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Buraya kesinlikle kedi yerleşir.`,
+        explanation: `${r + 1}. satırda gizli kedi bulunabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Gizli kedi kesinlikle bu karededir.`,
       });
     }
   }
@@ -230,7 +273,7 @@ export function computeSmartHint(n, regions, board) {
         action: 'cat',
         targets: [target],
         highlightUnits: { rows: [], cols: [c], regions: [], focusCells: [target] },
-        explanation: `${c + 1}. sütunda kedi konabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Buraya kesinlikle kedi yerleşir.`,
+        explanation: `${c + 1}. sütunda gizli kedi bulunabilecek yalnızca tek bir geçerli kare kaldı: ${fmtCell(n, target)}. Gizli kedi kesinlikle bu karededir.`,
       });
     }
   }
@@ -238,7 +281,6 @@ export function computeSmartHint(n, regions, board) {
   // =========================================================================
   // SEVİYE 3: Çizgi–Bölge Kesişimi (Pointing & Claiming)
   // =========================================================================
-  // 3a: Bölgenin tüm adayları tek bir satır veya tek bir sütunda toplanmışsa
   for (let g = 0; g < n; g++) {
     if (regHasCat[g] || regCands[g].length === 0) continue;
     const cells = regCands[g];
@@ -282,7 +324,6 @@ export function computeSmartHint(n, regions, board) {
     }
   }
 
-  // 3b: Bir satırın veya sütunun tüm adayları tek bir bölge içindeyse
   for (let r = 0; r < n; r++) {
     if (rowHasCat[r] || rowCands[r].length === 0) continue;
     const cells = rowCands[r];
@@ -323,7 +364,6 @@ export function computeSmartHint(n, regions, board) {
 
   // =========================================================================
   // SEVİYE 4: Ortak Komşu Elemesi (Forced Adjacency)
-  // Bir birimin TÜM aday karelerine 8-komşu olan dış kareler kesinlikle X olur!
   // =========================================================================
   const unitsToCheck = [];
   for (let g = 0; g < n; g++) {
@@ -374,7 +414,7 @@ export function computeSmartHint(n, regions, board) {
           regions: unit.type === 'region' ? [unit.id] : [],
           focusCells: unit.cells,
         },
-        explanation: `${unit.label} için kalan tüm olası kedi konumları işaretli ${elim.length} kareye doğrudan (yatay/dikey/çapraz) komşu. Kedi hangisine yerleşirse yerleşsin temas edeceği için bu ${elim.length} kare kesinlikle X olmalıdır.`,
+        explanation: `${unit.label} için kalan tüm olası kedi konumları işaretli ${elim.length} kareye doğrudan (yatay/dikey/çapraz) komşu. Kedi hangisinde olursa olsun temas edeceği için bu ${elim.length} kare kesinlikle X olmalıdır.`,
       });
     }
   }
@@ -400,7 +440,6 @@ export function computeSmartHint(n, regions, board) {
     regColBits[g] = cb;
   }
 
-  // 5a & 5b: k=2 ve k=3 bölge kümeleri satır/sütun ekseninde daralıyor mu?
   for (const k of [2, 3]) {
     if (openRegs.length <= k) continue;
     const subsetResult = findRegionLineSubset(n, regions, openRegs, regRowBits, regColBits, rowCands, colCands, k);
@@ -416,7 +455,6 @@ export function computeSmartHint(n, regions, board) {
   fixedCats.fill(-1);
   for (const cat of catCoords) fixedCats[cat.r] = cat.c;
 
-  // En dar birimlerin adaylarını öne alarak en anlaşılır çelişkiyi bul
   const orderedCands = [...allCands].sort((a, b) => {
     const scoreA = Math.min(rowCands[(a / n) | 0].length, colCands[a % n].length, regCands[regions[a]].length);
     const scoreB = Math.min(rowCands[(b / n) | 0].length, colCands[b % n].length, regCands[regions[b]].length);
@@ -428,26 +466,7 @@ export function computeSmartHint(n, regions, board) {
     return makeHint(t0, oneStepResult);
   }
 
-  // Mevcut tahtanın hâlâ çözülebilir olup olmadığını kontrol et (oyuncu daha önce yanlış X/kedi koymuş olabilir)
-  const checkRes = solvePuzzle(n, regions, {
-    limit: 1,
-    maxNodes: 40000,
-    initialRowMasks: buildSolverRowMasks(n, board, candRowMask, fixedCats),
-    fixedCats,
-  });
-
-  if (!checkRes.hitNodeLimit && checkRes.solutions.length === 0) {
-    return makeHint(t0, {
-      level: 0,
-      ruleName: 'Çözümsüz Durum Tespiti',
-      action: 'fix',
-      targets: [],
-      highlightUnits: { rows: [], cols: [], regions: [], focusCells: [] },
-      explanation: 'Mevcut kedi ve X işaretleriyle geçerli bir çözüme ulaşmak mümkün görünmüyor. Son hamlelerinden birinde yanlış yerleştirilmiş bir kedi veya X olabilir; Geri Al (Undo) ile kontrol et.',
-    });
-  }
-
-  // Çok derin 14×14 tahtalarda nadir 2-adımlı zorunlu çelişki kanıtı (gizli çözüme bakmadan!)
+  // Nadir 2-adımlı zorunlu çelişki kanıtı (gizli çözüme bakmadan)
   for (const cand of orderedCands) {
     const r = (cand / n) | 0;
     const c = cand - r * n;
@@ -456,7 +475,7 @@ export function computeSmartHint(n, regions, board) {
     const testRes = solvePuzzle(n, regions, {
       limit: 1,
       maxNodes: 25000,
-      initialRowMasks: buildSolverRowMasks(n, board, candRowMask, testFixed),
+      initialRowMasks: buildSolverRowMasks(n, candRowMask, testFixed),
       fixedCats: testFixed,
     });
     if (!testRes.hitNodeLimit && testRes.solutions.length === 0) {
@@ -466,7 +485,7 @@ export function computeSmartHint(n, regions, board) {
         action: 'mark',
         targets: [cand],
         highlightUnits: { rows: [r], cols: [c], regions: [regions[cand]], focusCells: [cand] },
-        explanation: `Derin Çelişki Kanıtı: ${fmtCell(n, cand)} karesine kedi yerleştirildiğinde tahtanın geri kalanında hiçbir geçerli tamamlanma kalmıyor. Dolayısıyla bu kare kesinlikle X olmalıdır.`,
+        explanation: `Derin Çelişki Kanıtı: ${fmtCell(n, cand)} karesinde kedi olduğu varsayıldığında tahtanın geri kalanında hiçbir geçerli tamamlanma kalmıyor. Dolayısıyla bu kare kesinlikle X olmalıdır.`,
       });
     }
   }
@@ -477,11 +496,11 @@ export function computeSmartHint(n, regions, board) {
     action: 'fix',
     targets: [],
     highlightUnits: { rows: [], cols: [], regions: [], focusCells: [] },
-    explanation: 'Bu konumda tek adımlı çıkarım üretilemedi; son hamlelerini gözden geçirebilirsin.',
+    explanation: 'Bu konumda tek adımlı çıkarım üretilemedi; son güvenli X işaretlerini gözden geçirebilirsin.',
   });
 }
 
-function buildSolverRowMasks(n, board, candRowMask, fixedCats) {
+function buildSolverRowMasks(n, candRowMask, fixedCats) {
   const masks = new Uint16Array(n);
   for (let r = 0; r < n; r++) {
     if (fixedCats[r] >= 0) {
@@ -525,10 +544,10 @@ function findRegionLineSubset(n, regions, openRegs, regRowBits, regColBits, rowC
           }
         }
         if (elim.length > 0) {
-          const regNames = chosen.map((g) => fmtRegion(g)).join(', ');
+          const regPhrase = fmtRegionList(chosen);
           const lineNames = lines.map((x) => `${x + 1}.`).join(', ');
           const axisLabel = axis === 'row' ? 'satırlara' : 'sütunlara';
-          const axisSingle = axis === 'row' ? 'satır' : 'sütun';
+          const axisAccusative = axis === 'row' ? 'satırı' : 'sütunu';
           return {
             level: 5,
             ruleName: `${k}'li Alt Küme Daraltma (${axis === 'row' ? 'Satır' : 'Sütun'})`,
@@ -540,7 +559,7 @@ function findRegionLineSubset(n, regions, openRegs, regRowBits, regColBits, rowC
               regions: [...chosen],
               focusCells: [],
             },
-            explanation: `${regNames} bölgelerinin tüm adayları yalnızca ${lineNames} ${axisLabel} sıkışmış durumda. Bu ${k} kedi o ${k} ${axisSingle}ı dolduracağından, ilgili ${axisLabel} düşen diğer bölgelerin ${elim.length} karesi kesinlikle X olmalıdır.`,
+            explanation: `${regPhrase} tüm adayları yalnızca ${lineNames} ${axisLabel} sıkışmış durumda. Bu ${k} kedi o ${k} ${axisAccusative} dolduracağından, ilgili ${axisLabel} düşen diğer bölgelerin ${elim.length} karesi kesinlikle X olmalıdır.`,
           };
         }
         return null;
@@ -656,7 +675,6 @@ function findOneStepContradiction(n, regions, baseRowMask, rowHasCat, colHasCat,
 
       if (contradiction || rowDone === fullMask) break;
 
-      // Satır ve sütun taraması
       let seenOnce = 0;
       let seenTwice = 0;
       let openRows = fullMask & ~rowDone;
@@ -702,7 +720,6 @@ function findOneStepContradiction(n, regions, baseRowMask, rowHasCat, colHasCat,
         }
       }
 
-      // Bölge taraması
       let openRegs = fullMask & ~regDone;
       while (openRegs) {
         const gb = openRegs & -openRegs;
@@ -754,7 +771,7 @@ function findOneStepContradiction(n, regions, baseRowMask, rowHasCat, colHasCat,
           regions: contradiction.type === 'region' ? [contradiction.id] : [],
           focusCells: [cand],
         },
-        explanation: `Varsayım Kanıtı: ${fmtCell(n, cand)} karesine kedi yerleştirildiğinde, zorunlu elemeler ${contradiction.label} için hiç geçerli kare bırakmıyor. Bu nedenle bu kare kesinlikle X olmalıdır.`,
+        explanation: `Varsayım Kanıtı: ${fmtCell(n, cand)} karesinde kedi olduğu varsayıldığında, zorunlu elemeler ${contradiction.label} için hiç geçerli kare bırakmıyor. Bu nedenle bu kare kesinlikle X olmalıdır.`,
       };
     }
   }

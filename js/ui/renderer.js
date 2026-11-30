@@ -2,7 +2,7 @@
 // Kareli defter kağıdı dokusu (önbellekli), organik el çizimi kalın siyah bölge sınırları,
 // minimalist el çizimi kedi & X sembolleri, yumuşak kırmızı ihlal ve ipucu vurguları.
 
-import { CELL_MARK, CELL_CAT, getRegionColor } from '../config.js';
+import { CELL_EMPTY, CELL_MARK, CELL_CAT, CELL_AUTO_MARK, CELL_WRONG, getRegionColor } from '../config.js';
 import { createPRNG } from '../engine/prng.js';
 
 export class BoardRenderer {
@@ -25,22 +25,27 @@ export class BoardRenderer {
   }
 
   /**
-   * Tahta boyutunu kapsayıcı genişliğine göre High-DPI olarak hesaplar.
+   * Tahta boyutunu kapsayıcı ve ekran genişliğine göre High-DPI olarak hesaplar.
    */
   resize(n, containerWidth) {
     this.n = n;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
 
-    const maxBoard = Math.min(containerWidth - 12, n >= 14 ? 660 : 560);
-    const margin = n >= 14 ? 24 : 28;
-    const rawCell = Math.floor((maxBoard - margin - 8) / n);
-    const cellSize = Math.max(28, Math.min(rawCell, n <= 6 ? 76 : n <= 8 ? 62 : n <= 10 ? 52 : 44));
+    const vw = typeof window !== 'undefined' ? window.innerWidth : containerWidth;
+    const isMobile = vw <= 640;
+    const targetMax = isMobile
+      ? Math.min(containerWidth, Math.floor(vw * 0.94), 440)
+      : Math.min(containerWidth - 8, 540);
+    const margin = isMobile ? 20 : 26;
+    const padRight = isMobile ? 6 : 10;
+    const rawCell = Math.floor((targetMax - margin - padRight) / n);
+    const cellSize = Math.max(26, Math.min(rawCell, isMobile ? 50 : 62));
 
     this.margin = margin;
     this.cellSize = cellSize;
     this.boardPx = cellSize * n;
-    this.canvasWidth = this.margin + this.boardPx + 10;
-    this.canvasHeight = this.margin + this.boardPx + 10;
+    this.canvasWidth = this.margin + this.boardPx + padRight;
+    this.canvasHeight = this.margin + this.boardPx + padRight;
 
     this.canvas.style.width = `${this.canvasWidth}px`;
     this.canvas.style.height = `${this.canvasHeight}px`;
@@ -150,6 +155,8 @@ export class BoardRenderer {
       hint,
       hoverCell,
       pulsePhase = 0,
+      cellEffects = [],
+      nowMs = performance.now(),
     } = state;
 
     if (!regions || !board) return;
@@ -167,14 +174,79 @@ export class BoardRenderer {
     const oy = this.margin;
     const cs = this.cellSize;
 
-    // 2. Satır ve sütun koordinat etiketleri (1..N)
-    ctx.fillStyle = '#6d655c';
-    ctx.font = `700 ${n >= 14 ? 10 : 11}px 'Cascadia Code', Consolas, monospace`;
+    // 2. Satır ve sütun koordinat etiketleri (1..N) — tamamlanan, çakışan, kilitli ve hover vurgulu
+    const labelFont = `700 ${n >= 14 ? 10 : 11}px 'Cascadia Code', Consolas, monospace`;
+    const badgeR = n >= 14 ? 8.5 : 10;
+    ctx.font = labelFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
+    const drawAxisBadge = (cx, cy, label, status, isHovered) => {
+      if (status === 'conflict') {
+        ctx.fillStyle = 'rgba(220, 62, 68, 0.22)';
+        ctx.strokeStyle = 'rgba(200, 40, 48, 0.65)';
+      } else if (status === 'deadlock') {
+        ctx.fillStyle = 'rgba(234, 138, 34, 0.26)';
+        ctx.strokeStyle = 'rgba(180, 83, 9, 0.7)';
+      } else if (status === 'completed') {
+        ctx.fillStyle = 'rgba(35, 122, 75, 0.18)';
+        ctx.strokeStyle = 'rgba(35, 122, 75, 0.62)';
+      } else if (isHovered) {
+        ctx.fillStyle = 'rgba(34, 32, 29, 0.1)';
+        ctx.strokeStyle = 'rgba(34, 32, 29, 0.28)';
+      }
+
+      if (status !== 'normal' || isHovered) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle =
+        status === 'conflict'
+          ? '#b91c1c'
+          : status === 'deadlock'
+            ? '#9a4d04'
+            : status === 'completed'
+              ? '#165936'
+              : isHovered
+                ? '#1f1d1b'
+                : '#6d655c';
+      ctx.fillText(label, cx, cy + 0.5);
+    };
+
     for (let i = 0; i < n; i++) {
-      ctx.fillText(String(i + 1), ox + i * cs + cs / 2, oy / 2 + 1);
-      ctx.fillText(String(i + 1), ox / 2, oy + i * cs + cs / 2 + 0.5);
+      const colStatus = validation?.conflictCols.has(i)
+        ? 'conflict'
+        : validation?.deadlockCols.has(i)
+          ? 'deadlock'
+          : validation?.completedCols.has(i)
+            ? 'completed'
+            : 'normal';
+      const rowStatus = validation?.conflictRows.has(i)
+        ? 'conflict'
+        : validation?.deadlockRows.has(i)
+          ? 'deadlock'
+          : validation?.completedRows.has(i)
+            ? 'completed'
+            : 'normal';
+
+      drawAxisBadge(
+        ox + i * cs + cs / 2,
+        oy / 2,
+        String(i + 1),
+        colStatus,
+        Boolean(hoverCell && hoverCell.c === i)
+      );
+      drawAxisBadge(
+        ox / 2,
+        oy + i * cs + cs / 2,
+        String(i + 1),
+        rowStatus,
+        Boolean(hoverCell && hoverCell.r === i)
+      );
     }
 
     // 3. Pastel bölge dolguları (defter çizgileri hafifçe alttan görünür)
@@ -241,18 +313,80 @@ export class BoardRenderer {
       }
     }
 
-    // 6. Akıllı İpucu vurguları (ilgili birimler + odak kareleri + hedef kareler)
+    // 5b. Kilitlenmiş (Çıkmaz) satır/sütun/bölge uyarı vurgusu
+    if (validation && validation.hasDeadlock) {
+      ctx.save();
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const idx = r * n + c;
+          const inDeadlock =
+            validation.deadlockRows.has(r) ||
+            validation.deadlockCols.has(c) ||
+            validation.deadlockRegions.has(regions[idx]);
+          if (!inDeadlock) continue;
+
+          const x = ox + c * cs;
+          const y = oy + r * cs;
+          ctx.fillStyle = 'rgba(234, 138, 34, 0.26)';
+          ctx.fillRect(x, y, cs, cs);
+
+          // İnce diyagonal uyarı taraması
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y, cs, cs);
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(186, 82, 10, 0.25)';
+          ctx.lineWidth = 1.4;
+          const step = 9;
+          ctx.beginPath();
+          for (let d = -cs; d < cs * 2; d += step) {
+            ctx.moveTo(x + d, y);
+            ctx.lineTo(x + d - cs, y + cs);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    const effectByIdx = new Map();
+    for (const ef of cellEffects) {
+      const progress = (nowMs - ef.startMs) / ef.durationMs;
+      if (progress >= 0 && progress <= 1) {
+        effectByIdx.set(ef.idx, { type: ef.type, progress });
+      }
+    }
+
+    // 5c. Kırmızı yanlış tıklama (CELL_WRONG) zemin dolgusu — siyah bölge sınırlarından ÖNCE çizilir
+    for (let r = 0; r < n; r++) {
+      const rowOff = r * n;
+      for (let c = 0; c < n; c++) {
+        const idx = rowOff + c;
+        if (board[idx] !== CELL_WRONG) continue;
+        const ef = effectByIdx.get(idx);
+        const flashAlpha = ef && ef.type === 'wrong' ? (1 - ef.progress) * 0.25 : 0;
+        ctx.fillStyle = `rgba(220, 56, 62, ${0.15 + flashAlpha})`;
+        ctx.fillRect(ox + c * cs, oy + r * cs, cs, cs);
+      }
+    }
+
+    // 6. Akıllı İpucu vurguları (ilgili birimler + odak kareleri + hedef vurguları)
+    const hintTargetSet = new Set(hint && hint.action !== 'complete' ? hint.targets || [] : []);
+    const pulse = 0.55 + 0.45 * Math.sin(pulsePhase * 4.5);
+
     if (hint && hint.action !== 'complete') {
       const hu = hint.highlightUnits || { rows: [], cols: [], regions: [], focusCells: [] };
       const hRows = new Set(hu.rows || []);
       const hCols = new Set(hu.cols || []);
       const hRegs = new Set(hu.regions || []);
       const focusSet = new Set(hu.focusCells || []);
-      const targetSet = new Set(hint.targets || []);
 
       // Destekleyici birim vurgusu
       ctx.fillStyle =
-        hint.action === 'fix' ? 'rgba(217, 72, 72, 0.16)' : 'rgba(42, 140, 130, 0.17)';
+        hint.action === 'fix' || hint.action === 'clear-mark'
+          ? 'rgba(217, 72, 72, 0.14)'
+          : 'rgba(42, 140, 130, 0.17)';
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
           const idx = r * n + c;
@@ -269,7 +403,7 @@ export class BoardRenderer {
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 3]);
         for (const idx of focusSet) {
-          if (targetSet.has(idx)) continue;
+          if (hintTargetSet.has(idx)) continue;
           const r = (idx / n) | 0;
           const c = idx - r * n;
           ctx.strokeRect(ox + c * cs + 3, oy + r * cs + 3, cs - 6, cs - 6);
@@ -278,8 +412,7 @@ export class BoardRenderer {
       }
 
       // Hedef kare(ler) — nabız atan belirgin vurgu
-      const pulse = 0.55 + 0.45 * Math.sin(pulsePhase * 4.5);
-      for (const idx of targetSet) {
+      for (const idx of hintTargetSet) {
         const r = (idx / n) | 0;
         const c = idx - r * n;
         const x = ox + c * cs;
@@ -289,9 +422,10 @@ export class BoardRenderer {
         if (hint.action === 'cat') {
           ctx.fillStyle = `rgba(232, 155, 60, ${0.22 + 0.16 * pulse})`;
           ctx.strokeStyle = '#c46c0c';
-        } else if (hint.action === 'fix') {
+        } else if (hint.action === 'fix' || hint.action === 'clear-mark') {
           ctx.fillStyle = `rgba(217, 72, 72, ${0.22 + 0.16 * pulse})`;
           ctx.strokeStyle = '#c22b2b';
+          if (hint.action === 'clear-mark') ctx.setLineDash([5, 3]);
         } else {
           ctx.fillStyle = `rgba(42, 140, 130, ${0.2 + 0.16 * pulse})`;
           ctx.strokeStyle = '#1b6d65';
@@ -314,17 +448,72 @@ export class BoardRenderer {
     // 8. El çizimi kalın siyah bölge sınırları ve dış çerçeve
     this.drawHandDrawnRegionBorders(ctx, n, regions, ox, oy, cs);
 
-    // 9. X işaretleri ve minimalist el çizimi kediler
+    // 9. Manuel X, Otomatik X, Hatalı Kırmızı X ve minimalist el çizimi kediler
     for (let r = 0; r < n; r++) {
       const rowOff = r * n;
       for (let c = 0; c < n; c++) {
         const idx = rowOff + c;
         const val = board[idx];
+        const cx = ox + c * cs;
+        const cy = oy + r * cs;
+        const ef = effectByIdx.get(idx);
+
         if (val === CELL_MARK) {
-          this.drawHandDrawnX(ctx, ox + c * cs, oy + r * cs, cs, idx);
+          this.drawHandDrawnX(ctx, cx, cy, cs, idx, false);
+        } else if (val === CELL_AUTO_MARK) {
+          this.drawHandDrawnX(ctx, cx, cy, cs, idx, true);
+        } else if (val === CELL_WRONG) {
+          const shakeX = ef && ef.type === 'wrong'
+            ? Math.sin(ef.progress * Math.PI * 5) * (1 - ef.progress) * 4.5
+            : 0;
+          this.drawHandDrawnX(ctx, cx + shakeX, cy, cs, idx, false, '#c92a2a');
         } else if (val === CELL_CAT) {
           const isConflicting = validation ? validation.conflictCells.has(idx) : false;
-          this.drawMinimalCat(ctx, ox + c * cs, oy + r * cs, cs, isConflicting);
+
+          if (ef && ef.type === 'found') {
+            const p = ef.progress;
+            // Yumuşak yeşil onay halkası + hafif yaylanmalı büyüme efekti
+            ctx.save();
+            ctx.strokeStyle = `rgba(35, 122, 75, ${(1 - p) * 0.78})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx + cs * 0.5, cy + cs * 0.5, cs * (0.24 + p * 0.28), 0, Math.PI * 2);
+            ctx.stroke();
+
+            const scale = 0.78 + 0.22 * (1 + Math.sin(p * Math.PI) * 0.35);
+            ctx.translate(cx + cs * 0.5, cy + cs * 0.5);
+            ctx.scale(scale, scale);
+            ctx.translate(-(cx + cs * 0.5), -(cy + cs * 0.5));
+            this.drawMinimalCat(ctx, cx, cy, cs, isConflicting);
+            ctx.restore();
+          } else {
+            this.drawMinimalCat(ctx, cx, cy, cs, isConflicting);
+          }
+        }
+      }
+    }
+
+    // 10. Akıllı İpucu Hayalet Önizleme (yarı saydam Kedi veya X silueti)
+    if (hint && hint.action !== 'complete' && hintTargetSet.size > 0) {
+      if (hint.action === 'cat') {
+        for (const idx of hintTargetSet) {
+          if (board[idx] === CELL_CAT) continue;
+          const r = (idx / n) | 0;
+          const c = idx - r * n;
+          ctx.save();
+          ctx.globalAlpha = 0.44 + 0.16 * pulse;
+          this.drawMinimalCat(ctx, ox + c * cs, oy + r * cs, cs, false);
+          ctx.restore();
+        }
+      } else if (hint.action === 'mark') {
+        for (const idx of hintTargetSet) {
+          if (board[idx] !== CELL_EMPTY) continue;
+          const r = (idx / n) | 0;
+          const c = idx - r * n;
+          ctx.save();
+          ctx.globalAlpha = 0.55 + 0.18 * pulse;
+          this.drawHandDrawnX(ctx, ox + c * cs, oy + r * cs, cs, idx, false, '#1b6d65');
+          ctx.restore();
         }
       }
     }
@@ -385,18 +574,19 @@ export class BoardRenderer {
 
   /**
    * Minimalist el çizimi X (kedi olamaz) işareti.
+   * isAuto = true olduğunda otomatik bloke işaretleri daha ince ve hafif tonda çizilir.
    */
-  drawHandDrawnX(ctx, x, y, cs, seedIdx) {
-    const pad = cs * 0.31;
-    const jitter = ((seedIdx * 37) % 5 - 2) * 0.45;
+  drawHandDrawnX(ctx, x, y, cs, seedIdx, isAuto = false, customColor = null) {
+    const pad = cs * (isAuto ? 0.35 : 0.30);
+    const jitter = ((seedIdx * 37) % 5 - 2) * (isAuto ? 0.25 : 0.45);
     const x1 = x + pad;
     const y1 = y + pad;
     const x2 = x + cs - pad;
     const y2 = y + cs - pad;
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(34, 32, 29, 0.58)';
-    ctx.lineWidth = Math.max(1.8, cs * 0.055);
+    ctx.strokeStyle = customColor || (isAuto ? 'rgba(34, 32, 29, 0.27)' : 'rgba(34, 32, 29, 0.62)');
+    ctx.lineWidth = isAuto ? Math.max(1.3, cs * 0.036) : Math.max(1.8, cs * 0.055);
     ctx.lineCap = 'round';
 
     ctx.beginPath();

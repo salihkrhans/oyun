@@ -200,9 +200,34 @@ function solutionsEqual(a, b) {
 }
 
 /**
- * Verilen boyutta (6, 8, 10 veya 14) matematiksel olarak TEKİL çözümlü bulmaca üretir.
+ * Bir çözümün tüm 4 temel kuralı (her satır/sütun/bölgede tam 1 kedi + 8-komşusuzluk)
+ * bağımsız olarak sağladığını kesin biçimde doğrular.
+ */
+function verifySolutionInvariants(n, regions, sol) {
+  if (!sol || sol.length !== n) return false;
+  const seenCol = new Uint8Array(n);
+  const seenReg = new Uint8Array(n);
+
+  for (let r = 0; r < n; r++) {
+    const c = sol[r];
+    if (c < 0 || c >= n) return false;
+    if (seenCol[c]) return false;
+    seenCol[c] = 1;
+
+    const g = regions[r * n + c];
+    if (g >= n || seenReg[g]) return false;
+    seenReg[g] = 1;
+
+    // 8-komşu temas kontrolü
+    if (r > 0 && Math.abs(sol[r - 1] - c) <= 1) return false;
+  }
+  return true;
+}
+
+/**
+ * 8×8 boyutunda matematiksel olarak TEKİL çözümlü (1/1) bulmaca üretir.
  *
- * @param {number} size Tahta boyutu
+ * @param {number} [size=8] Tahta boyutu (8)
  * @param {number|null} [customSeed=null] İsteğe bağlı tohum
  * @returns {{
  *   size: number,
@@ -223,13 +248,13 @@ function solutionsEqual(a, b) {
  *   }
  * }}
  */
-export function generatePuzzle(size, customSeed = null) {
+export function generatePuzzle(size = 8, customSeed = null) {
   const tStart = performance.now();
   const seed = customSeed !== null ? (customSeed >>> 0) : generateRandomSeed();
   const rng = createPRNG(seed);
 
-  const maxRefinements = size <= 6 ? 24 : size <= 8 ? 32 : size <= 10 ? 45 : 70;
-  const maxSolveNodes = size <= 10 ? 60000 : 120000;
+  const maxRefinements = 32;
+  const maxSolveNodes = 60000;
   const maxRestarts = 60;
 
   let solverCalls = 0;
@@ -291,7 +316,11 @@ export function generatePuzzle(size, customSeed = null) {
         totalBacktracks += verifyRes.backtracks;
         totalNodes += verifyRes.nodesVisited;
 
-        if (!verifyRes.hitNodeLimit && verifyRes.solutions.length === 1) {
+        if (
+          !verifyRes.hitNodeLimit &&
+          verifyRes.solutions.length === 1 &&
+          verifySolutionInvariants(size, remappedRegions, verifyRes.solutions[0])
+        ) {
           return {
             size,
             seed,
