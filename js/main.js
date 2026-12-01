@@ -1,6 +1,7 @@
 // Kedi Mantık Bulmacası (8×8) — Ana Uygulama Denetleyicisi
-// - Yalnızca 8×8 tekil çözümlü (1/1) gizli kedi haritası (doğrudan ana iş parçacığında)
+// - Yalnızca 8×8 tekil çözümlü (1/1) gizli kedi haritası
 // - Birleşik kontrol: 1 dokunuş/tık veya sürükleme = Güvenli X, 2 dokunuş/çift tık = Gizli Kedi Aç
+// - 3 Kedi Canı göstergesi (yanlış hamlede 3 -> 2 -> 1 -> 0 animasyonlu azalış)
 // - Dokununca kapanan yüzer (floating) Akıllı İpucu penceresi
 
 import {
@@ -29,13 +30,7 @@ class CatLogicGame {
     this.hoverCell = null;
     this.isSolved = false;
     this.isGameOver = false;
-    this.statusFlashMsg = '';
-    this.statusFlashUntil = 0;
     this.cellEffects = [];
-
-    this.timerStartMs = 0;
-    this.elapsedSeconds = 0;
-    this.timerInterval = null;
 
     this.animRaf = null;
     this.pulseStart = performance.now();
@@ -49,10 +44,8 @@ class CatLogicGame {
     this.gameoverText = document.getElementById('gameover-text');
 
     this.hudCats = document.getElementById('hud-cats');
-    this.hudMistakes = document.getElementById('hud-mistakes');
-    this.hudMistakesPill = document.getElementById('hud-mistakes-pill');
-    this.hudTimer = document.getElementById('hud-timer');
-    this.hudStatus = document.getElementById('hud-status');
+    this.hudLives = document.getElementById('hud-lives');
+    this.lifeIcons = Array.from(document.querySelectorAll('#hud-lives .life-cat'));
 
     this.btnUndo = document.getElementById('btn-undo');
     this.btnReset = document.getElementById('btn-reset');
@@ -179,7 +172,7 @@ class CatLogicGame {
   }
 
   /**
-   * Aynı 8×8 haritayı 0 hata ve 0 bulunan kedi ile baştan başlatır.
+   * Aynı 8×8 haritayı 3 dolu can ve 0 bulunan kedi ile baştan başlatır.
    */
   retrySamePuzzle() {
     if (!this.puzzle) return;
@@ -195,8 +188,6 @@ class CatLogicGame {
     this.isGameOver = false;
     this.hoverCell = null;
     this.cellEffects = [];
-    this.statusFlashMsg = '';
-    this.statusFlashUntil = 0;
     this.input.resetTapState();
 
     this.clearHint();
@@ -205,7 +196,6 @@ class CatLogicGame {
 
     this.renderer.resize(BOARD_SIZE, this.stage.clientWidth);
     this.recomputeValidation();
-    this.startTimer();
     this.updateHud();
     this.renderBoard();
   }
@@ -252,7 +242,7 @@ class CatLogicGame {
 
   /**
    * Gizli kedi kontrolü: Çift dokunuş yapılan herhangi bir açılmamış karede
-   * gerçekten gizli kedi var mı kontrol eder (bloke kareler dahil hiçbir yanlış kare cezasız atlanmaz).
+   * gerçekten gizli kedi var mı kontrol eder (her yanlış hamlede 1 kedi canı eksilir).
    */
   probeCatAt(idx) {
     if (!this.puzzle || !this.board || this.isSolved || this.isGameOver) return;
@@ -268,24 +258,19 @@ class CatLogicGame {
     if (hasHiddenCat) {
       this.board[idx] = CELL_CAT;
       this.pruneUndoForCell(idx);
-      this.pushCellEffect(idx, 'found', 460);
-      this.statusFlashMsg = `Harika! (${r + 1},${c + 1}) karesindeki gizli kediyi buldun.`;
-      this.statusFlashUntil = performance.now() + 1800;
+      this.pushCellEffect(idx, 'found', 400);
       this.recomputeValidation();
     } else {
-      // Kedi yok: kesin olarak kırmızı X (CELL_WRONG) işaretle, sarsıntı oynat ve hata sayacını 1 artır
+      // Kedi yok: kırmızı X işaretle, sarsıntı oynat ve 1 kedi canı eksilt
       this.board[idx] = CELL_WRONG;
       this.pruneUndoForCell(idx);
       this.mistakes++;
       this.pushCellEffect(idx, 'wrong', 440);
-      this.statusFlashMsg = `Bu karede kedi yok! (Hata: ${this.mistakes} / ${MAX_MISTAKES})`;
-      this.statusFlashUntil = performance.now() + 2400;
       this.recomputeValidation();
 
       if (this.mistakes >= MAX_MISTAKES) {
         this.isGameOver = true;
-        this.stopTimer();
-        this.gameoverText.innerHTML = `<strong>Tur Kaybedildi!</strong> ${MAX_MISTAKES} hata hakkın doldu (${this.validation.catCount} / ${BOARD_SIZE} kedi bulundu).`;
+        this.gameoverText.innerHTML = `<strong>Tur Kaybedildi!</strong> Tüm canların tükendi (${this.validation.catCount} / ${BOARD_SIZE} kedi bulundu).`;
         this.gameoverBanner.classList.remove('hidden');
       }
     }
@@ -309,9 +294,9 @@ class CatLogicGame {
     this.validation = validateBoard(BOARD_SIZE, this.puzzle.regions, this.board);
     if (this.validation.isSolved && !this.isSolved) {
       this.isSolved = true;
-      this.stopTimer();
       this.clearHint();
-      this.victoryText.innerHTML = `<strong>Tebrikler!</strong> 8 gizli kediyi <strong>${this.formatTime(this.elapsedSeconds)}</strong> sürede, <strong>${this.mistakes}</strong> hata ile buldun.`;
+      const remainingLives = Math.max(0, MAX_MISTAKES - this.mistakes);
+      this.victoryText.innerHTML = `<strong>Tebrikler!</strong> 8 gizli kedinin tamamını <strong>${remainingLives} / ${MAX_MISTAKES}</strong> canla buldun.`;
       this.victoryBanner.classList.remove('hidden');
     }
   }
@@ -450,13 +435,7 @@ class CatLogicGame {
     if (this.animRaf !== null) return;
     const tick = (now) => {
       this.cellEffects = this.cellEffects.filter((ef) => now - ef.startMs < ef.durationMs);
-      const hasFlashActive = this.statusFlashMsg && now < this.statusFlashUntil;
-      if (this.statusFlashMsg && !hasFlashActive) {
-        this.statusFlashMsg = '';
-        this.updateHud();
-      }
-
-      const needsLoop = this.activeHint !== null || this.cellEffects.length > 0 || hasFlashActive;
+      const needsLoop = this.activeHint !== null || this.cellEffects.length > 0;
       const phase = (now - this.pulseStart) / 1000;
       this.renderBoard(phase, now);
 
@@ -469,62 +448,22 @@ class CatLogicGame {
     this.animRaf = requestAnimationFrame(tick);
   }
 
-  startTimer() {
-    this.stopTimer();
-    this.elapsedSeconds = 0;
-    this.timerStartMs = Date.now();
-    this.hudTimer.textContent = '00:00';
-    this.timerInterval = setInterval(() => {
-      this.elapsedSeconds = Math.floor((Date.now() - this.timerStartMs) / 1000);
-      this.hudTimer.textContent = this.formatTime(this.elapsedSeconds);
-    }, 500);
-  }
-
-  stopTimer() {
-    if (this.timerInterval !== null) {
-      clearInterval(this.timerInterval);
-      this.timerInterval = null;
-    }
-  }
-
-  formatTime(totalSec) {
-    const mins = Math.floor(totalSec / 60);
-    const secs = totalSec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  }
-
   updateHud() {
     if (!this.puzzle || !this.validation) return;
 
     this.hudCats.textContent = `${this.validation.catCount} / ${BOARD_SIZE}`;
-    this.hudMistakes.textContent = `${this.mistakes} / ${MAX_MISTAKES}`;
-    this.hudMistakesPill.classList.toggle('mistakes-warn', this.mistakes === 1 || this.mistakes === 2);
-    this.hudMistakesPill.classList.toggle('mistakes-danger', this.mistakes >= MAX_MISTAKES);
+
+    // 3 kedi canı göstergesini sağdan sola güncelle (3 -> 2 -> 1 -> 0)
+    const remainingLives = Math.max(0, MAX_MISTAKES - this.mistakes);
+    if (this.hudLives) {
+      this.hudLives.setAttribute('aria-label', `Kalan can: ${remainingLives} / ${MAX_MISTAKES}`);
+    }
+    for (let i = 0; i < this.lifeIcons.length; i++) {
+      this.lifeIcons[i].classList.toggle('is-lost', i >= remainingLives);
+    }
 
     this.btnUndo.disabled = this.isSolved || this.isGameOver || this.undoStack.length === 0;
     this.btnHint.disabled = this.isSolved || this.isGameOver;
-
-    this.hudStatus.classList.remove('has-conflict', 'has-deadlock', 'is-solved');
-
-    if (this.isSolved) {
-      this.hudStatus.textContent = 'Tüm Kediler Bulundu!';
-      this.hudStatus.classList.add('is-solved');
-    } else if (this.isGameOver) {
-      this.hudStatus.textContent = 'Tur Kaybedildi (3/3 Hata)';
-      this.hudStatus.classList.add('has-conflict');
-    } else if (this.statusFlashMsg && performance.now() < this.statusFlashUntil) {
-      this.hudStatus.textContent = this.statusFlashMsg;
-      if (this.statusFlashMsg.includes('kedi yok')) {
-        this.hudStatus.classList.add('has-conflict');
-      }
-    } else if (this.validation.hasDeadlock) {
-      const locked = this.validation.deadlockUnits[0];
-      this.hudStatus.textContent = `Çıkmaz: ${locked.label} için kedi yeri kalmadı`;
-      this.hudStatus.classList.add('has-deadlock');
-    } else {
-      const rem = BOARD_SIZE - this.validation.catCount;
-      this.hudStatus.textContent = `${rem} gizli kedi kaldı`;
-    }
   }
 
   renderBoard(pulsePhase = 0, nowMs = performance.now()) {

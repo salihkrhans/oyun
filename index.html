@@ -10,44 +10,61 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="top-header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
-            <ellipse cx="18" cy="30" rx="10" ry="2.6" fill="rgba(30,36,43,0.12)" />
-            <path d="M7.5 16.5 C7.5 11.2 9.2 6.8 11.4 7.4 C13.2 7.9 14.5 10.6 15.2 11.4 C17.1 10.9 18.9 10.9 20.8 11.4 C21.5 10.6 22.8 7.9 24.6 7.4 C26.8 6.8 28.5 11.2 28.5 16.5 C30 20 28.4 27 18 27.6 C7.6 27 6 20 7.5 16.5 Z" fill="#FFFDF9" stroke="#252A32" stroke-width="1.9" stroke-linejoin="round" />
-            <path d="M10.2 14 C9.9 11.3 10.7 9.6 11.8 9.9 C12.7 10.2 13.4 11.8 13.8 12.8 Z" fill="#FFB3C7" />
-            <path d="M25.8 14 C26.1 11.3 25.3 9.6 24.2 9.9 C23.3 10.2 22.6 11.8 22.2 12.8 Z" fill="#FFB3C7" />
-            <circle cx="13.8" cy="18.2" r="2.2" fill="#1F242D" />
-            <circle cx="22.2" cy="18.2" r="2.2" fill="#1F242D" />
-            <circle cx="13.1" cy="17.5" r="0.8" fill="#FFFFFF" />
-            <circle cx="21.5" cy="17.5" r="0.8" fill="#FFFFFF" />
-            <ellipse cx="10.8" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
-            <ellipse cx="25.2" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
-            <path d="M16.9 20.3 C16.9 19.7 17.6 19.6 18 20.1 C18.4 19.6 19.1 19.7 19.1 20.3 C19.1 20.9 18 21.7 18 21.7 C18 21.7 16.9 20.9 16.9 20.3 Z" fill="#FF7DA2" />
-            <path d="M15.4 22.4 Q16.7 23.8 18 22.2 Q19.3 23.8 20.6 22.4" stroke="#252A32" stroke-width="1.4" stroke-linecap="round" fill="none" />
-          </svg>
-        </div>
-        <div>
-          <h1>Kedi Mantık Bulmacası</h1>
-          <p>1 dokunuş / sürükle: X &nbsp;•&nbsp; 2 dokunuş: Kedi Aç</p>
-        </div>
-      </div>
-
-      <div class="header-meta">
-        <span class="header-badge">8×8</span>
-      </div>
-    </header>
-
     <main class="main-centered">
       <section class="card board-panel">
         <div class="hud-strip">
-          <div class="hud-metrics">
-            <div class="hud-pill">Bulunan Kedi: <strong id="hud-cats">0 / 8</strong></div>
-            <div class="hud-pill" id="hud-mistakes-pill">Hata: <strong id="hud-mistakes">0 / 3</strong></div>
-            <div class="hud-pill">Süre: <strong id="hud-timer">00:00</strong></div>
+          <div class="hud-pill">Bulunan Kedi: <strong id="hud-cats">0 / 8</strong></div>
+
+          <div class="lives-bar" id="hud-lives" role="status" aria-label="Kalan can: 3 / 3">
+            <span class="life-slot">
+              <svg class="life-cat" data-life="1" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <ellipse cx="18" cy="30" rx="10" ry="2.5" fill="rgba(30,36,43,0.12)" />
+                <path d="M7.5 16.5 C7.5 11.2 9.2 6.8 11.4 7.4 C13.2 7.9 14.5 10.6 15.2 11.4 C17.1 10.9 18.9 10.9 20.8 11.4 C21.5 10.6 22.8 7.9 24.6 7.4 C26.8 6.8 28.5 11.2 28.5 16.5 C30 20 28.4 27 18 27.6 C7.6 27 6 20 7.5 16.5 Z" fill="#FFFDF9" stroke="#252A32" stroke-width="1.9" stroke-linejoin="round" />
+                <path d="M10.2 14 C9.9 11.3 10.7 9.6 11.8 9.9 C12.7 10.2 13.4 11.8 13.8 12.8 Z" fill="#FFB3C7" />
+                <path d="M25.8 14 C26.1 11.3 25.3 9.6 24.2 9.9 C23.3 10.2 22.6 11.8 22.2 12.8 Z" fill="#FFB3C7" />
+                <circle cx="13.8" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="22.2" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="13.1" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <circle cx="21.5" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <ellipse cx="10.8" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <ellipse cx="25.2" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <path d="M16.9 20.3 C16.9 19.7 17.6 19.6 18 20.1 C18.4 19.6 19.1 19.7 19.1 20.3 C19.1 20.9 18 21.7 18 21.7 C18 21.7 16.9 20.9 16.9 20.3 Z" fill="#FF7DA2" />
+                <path d="M15.4 22.4 Q16.7 23.8 18 22.2 Q19.3 23.8 20.6 22.4" stroke="#252A32" stroke-width="1.4" stroke-linecap="round" fill="none" />
+              </svg>
+            </span>
+            <span class="life-slot">
+              <svg class="life-cat" data-life="2" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <ellipse cx="18" cy="30" rx="10" ry="2.5" fill="rgba(30,36,43,0.12)" />
+                <path d="M7.5 16.5 C7.5 11.2 9.2 6.8 11.4 7.4 C13.2 7.9 14.5 10.6 15.2 11.4 C17.1 10.9 18.9 10.9 20.8 11.4 C21.5 10.6 22.8 7.9 24.6 7.4 C26.8 6.8 28.5 11.2 28.5 16.5 C30 20 28.4 27 18 27.6 C7.6 27 6 20 7.5 16.5 Z" fill="#FFFDF9" stroke="#252A32" stroke-width="1.9" stroke-linejoin="round" />
+                <path d="M10.2 14 C9.9 11.3 10.7 9.6 11.8 9.9 C12.7 10.2 13.4 11.8 13.8 12.8 Z" fill="#FFB3C7" />
+                <path d="M25.8 14 C26.1 11.3 25.3 9.6 24.2 9.9 C23.3 10.2 22.6 11.8 22.2 12.8 Z" fill="#FFB3C7" />
+                <circle cx="13.8" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="22.2" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="13.1" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <circle cx="21.5" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <ellipse cx="10.8" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <ellipse cx="25.2" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <path d="M16.9 20.3 C16.9 19.7 17.6 19.6 18 20.1 C18.4 19.6 19.1 19.7 19.1 20.3 C19.1 20.9 18 21.7 18 21.7 C18 21.7 16.9 20.9 16.9 20.3 Z" fill="#FF7DA2" />
+                <path d="M15.4 22.4 Q16.7 23.8 18 22.2 Q19.3 23.8 20.6 22.4" stroke="#252A32" stroke-width="1.4" stroke-linecap="round" fill="none" />
+              </svg>
+            </span>
+            <span class="life-slot">
+              <svg class="life-cat" data-life="3" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <ellipse cx="18" cy="30" rx="10" ry="2.5" fill="rgba(30,36,43,0.12)" />
+                <path d="M7.5 16.5 C7.5 11.2 9.2 6.8 11.4 7.4 C13.2 7.9 14.5 10.6 15.2 11.4 C17.1 10.9 18.9 10.9 20.8 11.4 C21.5 10.6 22.8 7.9 24.6 7.4 C26.8 6.8 28.5 11.2 28.5 16.5 C30 20 28.4 27 18 27.6 C7.6 27 6 20 7.5 16.5 Z" fill="#FFFDF9" stroke="#252A32" stroke-width="1.9" stroke-linejoin="round" />
+                <path d="M10.2 14 C9.9 11.3 10.7 9.6 11.8 9.9 C12.7 10.2 13.4 11.8 13.8 12.8 Z" fill="#FFB3C7" />
+                <path d="M25.8 14 C26.1 11.3 25.3 9.6 24.2 9.9 C23.3 10.2 22.6 11.8 22.2 12.8 Z" fill="#FFB3C7" />
+                <circle cx="13.8" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="22.2" cy="18.2" r="2.2" fill="#1F242D" />
+                <circle cx="13.1" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <circle cx="21.5" cy="17.5" r="0.8" fill="#FFFFFF" />
+                <ellipse cx="10.8" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <ellipse cx="25.2" cy="21.2" rx="2.1" ry="1.2" fill="rgba(255,134,168,0.42)" />
+                <path d="M16.9 20.3 C16.9 19.7 17.6 19.6 18 20.1 C18.4 19.6 19.1 19.7 19.1 20.3 C19.1 20.9 18 21.7 18 21.7 C18 21.7 16.9 20.9 16.9 20.3 Z" fill="#FF7DA2" />
+                <path d="M15.4 22.4 Q16.7 23.8 18 22.2 Q19.3 23.8 20.6 22.4" stroke="#252A32" stroke-width="1.4" stroke-linecap="round" fill="none" />
+              </svg>
+            </span>
           </div>
-          <div class="hud-status" id="hud-status">8 gizli kedi kaldı</div>
         </div>
 
         <div class="victory-banner hidden" id="victory-banner" role="status">
@@ -56,7 +73,7 @@
         </div>
 
         <div class="gameover-banner hidden" id="gameover-banner" role="alert">
-          <div id="gameover-text"><strong>Tur Kaybedildi!</strong> 3 hata hakkın doldu.</div>
+          <div id="gameover-text"><strong>Tur Kaybedildi!</strong> Tüm canların tükendi.</div>
           <div class="banner-actions">
             <button class="btn btn-sm" id="btn-retry-same">Tekrar Dene</button>
             <button class="btn btn-primary btn-sm" id="btn-gameover-new">Yeni 8×8 Bulmaca</button>

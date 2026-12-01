@@ -120,7 +120,7 @@ export class BoardRenderer {
     const ox = this.margin;
     const oy = this.margin;
     const cs = this.cellSize;
-    const tileGap = cs >= 44 ? 2.8 : 2.2;
+    const tileGap = cs >= 44 ? 3.4 : 2.6;
     const tileInset = tileGap * 0.5;
     const tileSize = cs - tileGap;
     const tileRadius = Math.min(7, cs * 0.16);
@@ -366,10 +366,8 @@ export class BoardRenderer {
       ctx.restore();
     }
 
-    // 7. Pürüzsüz yuvarlak köşeli bölge sınırları ve yumuşak dış çerçeve
-    this.drawSmoothRegionBorders(ctx, n, regions, ox, oy, cs);
-
-    // 8. Temiz yuvarlak uçlu X işaretleri, kırmızı hatalı X ve kawaii kediler
+    // 7. Temiz yuvarlak uçlu X işaretleri, kırmızı hatalı X ve kawaii kediler
+    // (Siyah bölge sınırları ve siyah dış çerçeve kaldırıldı; karolar doğal boşlukla ayrışır)
     for (let r = 0; r < n; r++) {
       const rowOff = r * n;
       for (let c = 0; c < n; c++) {
@@ -437,44 +435,6 @@ export class BoardRenderer {
         }
       }
     }
-
-    ctx.restore();
-  }
-
-  /**
-   * Farklı renk bölgelerini pürüzsüz, yuvarlak uçlu ve yumuşak köşeli koyu hatlarla ayırır.
-   */
-  drawSmoothRegionBorders(ctx, n, regions, ox, oy, cs) {
-    ctx.save();
-    ctx.strokeStyle = '#1E242B';
-    ctx.lineWidth = cs <= 42 ? 2.6 : 3.1;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // İç bölge sınırları
-    ctx.beginPath();
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const g = regions[r * n + c];
-        const x = ox + c * cs;
-        const y = oy + r * cs;
-
-        if (c + 1 < n && regions[r * n + c + 1] !== g) {
-          ctx.moveTo(x + cs, y);
-          ctx.lineTo(x + cs, y + cs);
-        }
-        if (r + 1 < n && regions[(r + 1) * n + c] !== g) {
-          ctx.moveTo(x, y + cs);
-          ctx.lineTo(x + cs, y + cs);
-        }
-      }
-    }
-    ctx.stroke();
-
-    // Yumuşak köşeli dış tahta çerçevesi
-    ctx.lineWidth = cs <= 42 ? 2.8 : 3.3;
-    drawRoundRectPath(ctx, ox, oy, this.boardPx, this.boardPx, 10);
-    ctx.stroke();
 
     ctx.restore();
   }
