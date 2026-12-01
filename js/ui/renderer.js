@@ -365,8 +365,8 @@ export class BoardRenderer {
         const idx = rowOff + c;
         if (board[idx] !== CELL_WRONG) continue;
         const ef = effectByIdx.get(idx);
-        const flashAlpha = ef && ef.type === 'wrong' ? (1 - ef.progress) * 0.25 : 0;
-        ctx.fillStyle = `rgba(220, 56, 62, ${0.15 + flashAlpha})`;
+        const flashAlpha = ef && ef.type === 'wrong' ? (1 - ef.progress) * 0.28 : 0;
+        ctx.fillStyle = `rgba(220, 46, 52, ${0.22 + flashAlpha})`;
         ctx.fillRect(ox + c * cs, oy + r * cs, cs, cs);
       }
     }
@@ -464,7 +464,7 @@ export class BoardRenderer {
           const shakeX = ef && ef.type === 'wrong'
             ? Math.sin(ef.progress * Math.PI * 5) * (1 - ef.progress) * 4.5
             : 0;
-          this.drawHandDrawnX(ctx, cx + shakeX, cy, cs, idx, '#c92a2a');
+          this.drawHandDrawnX(ctx, cx + shakeX, cy, cs, idx, '#c92a2a', true);
         } else if (val === CELL_CAT) {
           const isConflicting = validation ? validation.conflictCells.has(idx) : false;
 
@@ -572,9 +572,10 @@ export class BoardRenderer {
 
   /**
    * Minimalist el çizimi X (kedi olamaz) işareti.
+   * isWrong = true olduğunda hatalı kare için belirgin kalın kırmızı X çizilir.
    */
-  drawHandDrawnX(ctx, x, y, cs, seedIdx, customColor = null) {
-    const pad = cs * 0.30;
+  drawHandDrawnX(ctx, x, y, cs, seedIdx, customColor = null, isWrong = false) {
+    const pad = cs * (isWrong ? 0.24 : 0.30);
     const jitter = ((seedIdx * 37) % 5 - 2) * 0.45;
     const x1 = x + pad;
     const y1 = y + pad;
@@ -583,7 +584,7 @@ export class BoardRenderer {
 
     ctx.save();
     ctx.strokeStyle = customColor || 'rgba(34, 32, 29, 0.62)';
-    ctx.lineWidth = Math.max(1.8, cs * 0.055);
+    ctx.lineWidth = isWrong ? Math.max(2.8, cs * 0.082) : Math.max(1.8, cs * 0.055);
     ctx.lineCap = 'round';
 
     ctx.beginPath();

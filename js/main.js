@@ -232,38 +232,31 @@ class CatLogicGame {
    */
   handleDoubleTapProbeCat(idx, revertLastSingleTap) {
     if (!this.puzzle || !this.board || this.isSolved || this.isGameOver) return;
+    if (this.board[idx] === CELL_CAT || this.board[idx] === CELL_WRONG) return;
 
     if (revertLastSingleTap && this.undoStack.length > 0) {
       const lastBatch = this.undoStack[this.undoStack.length - 1];
       if (lastBatch.length === 1 && lastBatch[0].idx === idx) {
         this.undoStack.pop();
         this.moveCount = Math.max(0, this.moveCount - 1);
-        this.board[idx] = CELL_EMPTY;
-        this.recomputeValidation();
       }
+    }
+
+    if (this.board[idx] === CELL_MARK) {
+      this.board[idx] = CELL_EMPTY;
+      this.recomputeValidation();
     }
 
     this.probeCatAt(idx);
   }
 
   /**
-   * Gizli kedi kontrolü: Çift dokunuş yapılan karede gerçekten gizli kedi var mı kontrol eder.
+   * Gizli kedi kontrolü: Çift dokunuş yapılan herhangi bir açılmamış karede
+   * gerçekten gizli kedi var mı kontrol eder (bloke kareler dahil hiçbir yanlış kare cezasız atlanmaz).
    */
   probeCatAt(idx) {
     if (!this.puzzle || !this.board || this.isSolved || this.isGameOver) return;
     if (this.board[idx] === CELL_CAT || this.board[idx] === CELL_WRONG) return;
-
-    // Açık bir kediyle çakışan karelerde çift dokunuşta ceza yazmadan uyar
-    if (this.validation && this.validation.blockedByCat[idx]) {
-      this.statusFlashMsg = 'Bu kare açık bir kedi tarafından bloke ediliyor!';
-      this.statusFlashUntil = performance.now() + 2200;
-      this.updateHud();
-      this.ensureAnimLoop();
-      this.renderBoard();
-      return;
-    }
-
-    if (this.board[idx] !== CELL_EMPTY) return;
 
     const r = (idx / BOARD_SIZE) | 0;
     const c = idx - r * BOARD_SIZE;
@@ -280,11 +273,11 @@ class CatLogicGame {
       this.statusFlashUntil = performance.now() + 1800;
       this.recomputeValidation();
     } else {
-      // Kedi yok: kırmızı X işaretle, hata sayacını 1 artır
+      // Kedi yok: kesin olarak kırmızı X (CELL_WRONG) işaretle, sarsıntı oynat ve hata sayacını 1 artır
       this.board[idx] = CELL_WRONG;
       this.pruneUndoForCell(idx);
       this.mistakes++;
-      this.pushCellEffect(idx, 'wrong', 420);
+      this.pushCellEffect(idx, 'wrong', 440);
       this.statusFlashMsg = `Bu karede kedi yok! (Hata: ${this.mistakes} / ${MAX_MISTAKES})`;
       this.statusFlashUntil = performance.now() + 2400;
       this.recomputeValidation();
@@ -523,8 +516,6 @@ class CatLogicGame {
       this.hudStatus.textContent = this.statusFlashMsg;
       if (this.statusFlashMsg.includes('kedi yok')) {
         this.hudStatus.classList.add('has-conflict');
-      } else if (this.statusFlashMsg.includes('bloke ediliyor')) {
-        this.hudStatus.classList.add('has-deadlock');
       }
     } else if (this.validation.hasDeadlock) {
       const locked = this.validation.deadlockUnits[0];
