@@ -1,18 +1,31 @@
 :root {
-  --bg-desk: #f4efe4;
-  --bg-paper: #fffdf8;
-  --grid-line: rgba(114, 146, 178, 0.16);
-  --ink: #22201d;
-  --ink-soft: #5a544c;
-  --ink-muted: #8a8277;
-  --border-ink: #22201d;
-  --accent-warm: #e89b3c;
-  --accent-teal: #2a8c82;
-  --accent-red: #d94848;
-  --accent-green: #237a4b;
-  --shadow-ink: 4px 4px 0 rgba(34, 32, 29, 0.9);
-  --shadow-soft: 2px 2px 0 rgba(34, 32, 29, 0.85);
-  --radius: 12px;
+  --bg-page: #f7f8fa;
+  --surface: #ffffff;
+  --surface-muted: #f2f4f8;
+  --border-subtle: #e4e8f0;
+  --border-control: #d8dee9;
+  --ink: #1e242b;
+  --ink-soft: #5b6472;
+  --ink-muted: #8a94a6;
+  --accent-primary: #1f2937;
+  --accent-primary-hover: #334155;
+  --accent-hint-bg: #fff5d6;
+  --accent-hint-border: #f3d27a;
+  --accent-hint-ink: #7a4e05;
+  --accent-green: #18794e;
+  --accent-green-bg: #ecfdf3;
+  --accent-green-border: #b7ebd0;
+  --accent-red: #d92d20;
+  --accent-red-bg: #fef3f2;
+  --accent-red-border: #fecdca;
+  --accent-amber: #b54708;
+  --accent-amber-bg: #fffaeb;
+  --accent-amber-border: #fedf89;
+  --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.055);
+  --shadow-board: 0 12px 30px rgba(15, 23, 42, 0.085);
+  --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --radius-card: 16px;
+  --radius-control: 14px;
   --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
 }
@@ -30,11 +43,7 @@ body {
   min-height: 100%;
   color: var(--ink);
   font-family: var(--font-sans);
-  background-color: var(--bg-desk);
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: var(--bg-page);
   overscroll-behavior: none;
   overflow-x: hidden;
   user-select: none;
@@ -45,12 +54,12 @@ body {
 }
 
 .app-shell {
-  max-width: 660px;
+  max-width: 650px;
   margin: 0 auto;
   padding:
-    max(16px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-top))
     max(14px, env(safe-area-inset-right))
-    max(28px, env(safe-area-inset-bottom))
+    max(30px, env(safe-area-inset-bottom))
     max(14px, env(safe-area-inset-left));
 }
 
@@ -62,35 +71,34 @@ body {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 14px;
-  padding: 12px 15px;
-  background: var(--bg-paper);
-  border: 2.5px solid var(--border-ink);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-ink);
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
 }
 
 .brand-icon {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  background: #fce8b2;
-  border: 2px solid var(--border-ink);
-  border-radius: 10px;
-  box-shadow: 2px 2px 0 var(--border-ink);
+  background: #fff4f7;
+  border: 1px solid #ffd6e2;
+  border-radius: 12px;
   flex-shrink: 0;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -109,14 +117,13 @@ body {
 
 .header-badge {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.8rem;
+  font-weight: 700;
   padding: 5px 11px;
-  border-radius: 9px;
-  border: 2px solid var(--border-ink);
-  background: #22201d;
-  color: #fffdf8;
-  box-shadow: 2px 2px 0 rgba(34, 32, 29, 0.35);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink);
 }
 
 /* Ortalı Tek Sütun Ana Oyun Kartı */
@@ -127,17 +134,17 @@ body {
 }
 
 .card {
-  background: var(--bg-paper);
-  border: 2.5px solid var(--border-ink);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-ink);
-  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 16px;
 }
 
 .board-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Üst Bilgi Şeridi */
@@ -147,8 +154,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1.5px dashed rgba(34, 32, 29, 0.22);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .hud-metrics {
@@ -161,58 +168,69 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
-  background: #f8f3e8;
-  border: 1.5px solid var(--border-ink);
-  border-radius: 8px;
+  padding: 6px 11px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
   font-size: 0.81rem;
   font-weight: 600;
+  color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .hud-pill strong {
   font-family: var(--font-mono);
   font-size: 0.86rem;
+  color: var(--ink);
 }
 
 .hud-pill.mistakes-warn {
-  background: #fef4e2;
-  border-color: #d97706;
-  color: #9a4d04;
+  background: var(--accent-amber-bg);
+  border-color: var(--accent-amber-border);
+  color: var(--accent-amber);
+}
+
+.hud-pill.mistakes-warn strong {
+  color: var(--accent-amber);
 }
 
 .hud-pill.mistakes-danger {
-  background: #fdecec;
-  border-color: var(--accent-red);
-  color: #b91c1c;
+  background: var(--accent-red-bg);
+  border-color: var(--accent-red-border);
+  color: var(--accent-red);
+}
+
+.hud-pill.mistakes-danger strong {
+  color: var(--accent-red);
 }
 
 .hud-status {
   font-size: 0.79rem;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--border-ink);
-  background: #e8f5ee;
+  border: 1px solid var(--accent-green-border);
+  background: var(--accent-green-bg);
   color: var(--accent-green);
   max-width: 100%;
 }
 
 .hud-status.has-conflict {
-  background: #fdecec;
+  background: var(--accent-red-bg);
   color: var(--accent-red);
-  border-color: var(--accent-red);
+  border-color: var(--accent-red-border);
 }
 
 .hud-status.has-deadlock {
-  background: #fef3dc;
-  color: #a65400;
-  border-color: #d97706;
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber);
+  border-color: var(--accent-amber-border);
 }
 
 .hud-status.is-solved {
-  background: #fce8b2;
-  color: var(--ink);
+  background: var(--accent-hint-bg);
+  border-color: var(--accent-hint-border);
+  color: var(--accent-hint-ink);
 }
 
 /* Oyun Tahtası */
@@ -232,7 +250,10 @@ body {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  border-radius: 8px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-board);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
 
 /* Zafer ve Tur Kaybedildi Bantları */
@@ -242,11 +263,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
-  background: #e3f4e8;
-  border: 2px solid var(--accent-green);
-  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--accent-green-bg);
+  border: 1px solid var(--accent-green-border);
+  border-radius: var(--radius-control);
   font-size: 0.87rem;
+  color: #14532d;
 }
 
 .victory-banner.hidden,
@@ -255,7 +277,7 @@ body {
 }
 
 .victory-banner strong {
-  color: #165936;
+  color: var(--accent-green);
 }
 
 .gameover-banner {
@@ -264,16 +286,16 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
-  background: #fdecec;
-  border: 2px solid var(--accent-red);
-  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--accent-red-bg);
+  border: 1px solid var(--accent-red-border);
+  border-radius: var(--radius-control);
   font-size: 0.87rem;
   color: #7f1d1d;
 }
 
 .gameover-banner strong {
-  color: #b91c1c;
+  color: var(--accent-red);
 }
 
 .banner-actions {
@@ -286,21 +308,21 @@ body {
 .controls-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
   justify-content: center;
   align-items: center;
-  padding-top: 8px;
-  border-top: 1.5px dashed rgba(34, 32, 29, 0.18);
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .btn {
   appearance: none;
-  border: 2px solid var(--border-ink);
-  background: #fffdf8;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
   color: var(--ink);
   min-height: 44px;
-  padding: 8px 13px;
-  border-radius: 10px;
+  padding: 9px 15px;
+  border-radius: var(--radius-control);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 700;
@@ -309,49 +331,56 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-btn);
   touch-action: manipulation;
-  transition: transform 0.08s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+  transition: transform 0.1s ease, box-shadow 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .btn:hover:not(:disabled) {
-  background: #f4ecdb;
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--border-ink);
+  background: var(--surface-muted);
+  border-color: #c5cedd;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
 }
 
 .btn:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--border-ink);
+  transform: translateY(0);
+  box-shadow: var(--shadow-btn);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.44;
   cursor: not-allowed;
   box-shadow: none;
 }
 
 .btn-hint {
-  background: #fce8b2;
+  background: var(--accent-hint-bg);
+  border-color: var(--accent-hint-border);
+  color: var(--accent-hint-ink);
 }
 
 .btn-hint:hover:not(:disabled) {
-  background: #f8dc92;
+  background: #ffedc0;
+  border-color: #eab949;
 }
 
 .btn-primary {
-  background: #22201d;
-  color: #fffdf8;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #3a3630;
+  background: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
 }
 
 .btn-sm {
   min-height: 38px;
-  padding: 6px 12px;
+  padding: 6px 13px;
   font-size: 0.8rem;
+  border-radius: 12px;
 }
 
 /* Yüzer (Floating) Akıllı İpucu Penceresi */
@@ -362,11 +391,11 @@ body {
   transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  background: #fffcf3;
-  border: 2.5px solid var(--border-ink);
-  border-radius: 14px;
-  box-shadow: 0 12px 30px rgba(34, 32, 29, 0.24), 4px 4px 0 var(--border-ink);
-  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid var(--border-control);
+  border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+  padding: 15px 17px;
   z-index: 50;
   animation: hintPopIn 0.18s ease-out;
 }
@@ -405,15 +434,16 @@ body {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: #fce8b2;
-  border: 1.5px solid var(--border-ink);
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: var(--accent-hint-bg);
+  border: 1px solid var(--accent-hint-border);
+  color: var(--accent-hint-ink);
 }
 
 .hint-level-pill.is-fix {
-  background: #fdecec;
-  border-color: var(--accent-red);
+  background: var(--accent-red-bg);
+  border-color: var(--accent-red-border);
   color: var(--accent-red);
 }
 
@@ -425,28 +455,30 @@ body {
 
 .hint-close-btn {
   appearance: none;
-  border: 1.5px solid var(--border-ink);
-  background: #f8f3e8;
-  color: var(--ink);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-muted);
+  color: var(--ink-soft);
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 1.15rem;
   line-height: 1;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .hint-close-btn:hover {
-  background: #ece3d0;
+  background: #e5e9f0;
+  color: var(--ink);
 }
 
 .hint-text {
   margin: 0 0 12px;
   font-size: 0.89rem;
-  line-height: 1.52;
+  line-height: 1.54;
   color: var(--ink);
 }
 
@@ -467,22 +499,22 @@ body {
 @media (max-width: 640px) {
   .app-shell {
     padding:
-      max(8px, env(safe-area-inset-top))
-      max(8px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom))
-      max(8px, env(safe-area-inset-left));
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
   }
 
   .top-header {
-    padding: 9px 11px;
+    padding: 10px 12px;
     margin-bottom: 10px;
-    border-width: 2px;
-    box-shadow: 3px 3px 0 rgba(34, 32, 29, 0.9);
+    border-radius: 14px;
   }
 
   .brand-icon {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
   }
 
   .brand h1 {
@@ -495,22 +527,21 @@ body {
 
   .header-badge {
     font-size: 0.74rem;
-    padding: 4px 8px;
+    padding: 4px 9px;
   }
 
   .card {
-    padding: 10px;
-    border-width: 2px;
-    box-shadow: 3px 3px 0 rgba(34, 32, 29, 0.9);
+    padding: 11px;
+    border-radius: 18px;
   }
 
   .board-panel {
-    gap: 9px;
+    gap: 10px;
   }
 
   .hud-strip {
     justify-content: center;
-    padding-bottom: 8px;
+    padding-bottom: 9px;
     gap: 6px;
   }
 
@@ -524,30 +555,32 @@ body {
   .hud-pill {
     justify-content: center;
     padding: 5px 4px;
-    font-size: 0.73rem;
+    font-size: 0.71rem;
     gap: 3px;
+    border-radius: 10px;
   }
 
   .hud-pill strong {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
 
   .hud-status {
     width: 100%;
     text-align: center;
     font-size: 0.76rem;
-    padding: 4px 8px;
+    padding: 5px 10px;
   }
 
   #game-canvas {
     max-width: min(94vw, 440px);
+    border-radius: 18px;
   }
 
   .controls-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
-    padding-top: 8px;
+    padding-top: 9px;
   }
 
   .controls-row .btn {
@@ -555,10 +588,12 @@ body {
     min-height: 44px;
     padding: 8px 8px;
     font-size: 0.8rem;
+    border-radius: 13px;
   }
 
   .hint-popover {
-    padding: 12px 13px;
+    padding: 13px 14px;
+    border-radius: 16px;
   }
 
   .hint-text {

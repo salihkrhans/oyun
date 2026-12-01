@@ -16,16 +16,16 @@ export const BOARD_CONFIG = {
   slaMs: 40,
 };
 
-// 8 farklı renkli bölge için yüksek kontrastlı defter kağıdı pastel paleti
+// 8 bölge için canlı, modern ve yüksek kontrastlı renk paleti
 export const REGION_PALETTE = [
-  { fill: '#F9D5D3', name: 'Gül Kurusu' },
-  { fill: '#FCE8B2', name: 'Sarı' },
-  { fill: '#CBE8BA', name: 'Fıstık Yeşili' },
-  { fill: '#C5E2F6', name: 'Gök Mavisi' },
-  { fill: '#DEC9F2', name: 'Lavanta' },
-  { fill: '#FAD6B5', name: 'Şeftali' },
-  { fill: '#BFEAE0', name: 'Nane' },
-  { fill: '#F4C7E0', name: 'Pembe' },
+  { fill: '#FF8A80', rgb: [255, 138, 128], name: 'Mercan' },
+  { fill: '#FFB74D', rgb: [255, 183, 77],  name: 'Turuncu' },
+  { fill: '#FFE066', rgb: [255, 224, 102], name: 'Sarı' },
+  { fill: '#69DB7C', rgb: [105, 219, 124], name: 'Yeşil' },
+  { fill: '#4FD1C5', rgb: [79, 209, 197],  name: 'Turkuaz' },
+  { fill: '#64B5F6', rgb: [100, 181, 246], name: 'Mavi' },
+  { fill: '#B388FF', rgb: [179, 136, 255], name: 'Mor' },
+  { fill: '#F48FB1', rgb: [244, 143, 177], name: 'Pembe' },
 ];
 
 export function getRegionColor(regionId) {

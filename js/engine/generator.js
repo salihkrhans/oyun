@@ -4,6 +4,7 @@
 // 3) Exact Cover çözücüsü ile tekilliği kanıtlar; 2+ çözüm çıkarsa
 //    Karşı-Örnek Odaklı Sınır Revizyonu (Counterexample-Guided Refinement) uygular.
 
+import { REGION_PALETTE } from '../config.js';
 import { createPRNG, generateRandomSeed } from './prng.js';
 import { generateValidCatPlacement, solvePuzzle } from './solver.js';
 
@@ -200,6 +201,118 @@ function solutionsEqual(a, b) {
 }
 
 /**
+ * Algısal (Redmean ağırlıklı RGB) renk mesafesi hesaplar.
+ */
+function perceptualColorDist(rgbA, rgbB) {
+  const rMean = (rgbA[0] + rgbB[0]) * 0.5;
+  const dr = rgbA[0] - rgbB[0];
+  const dg = rgbA[1] - rgbB[1];
+  const db = rgbA[2] - rgbB[2];
+  return Math.sqrt(
+    (2 + rMean / 256) * dr * dr +
+    4 * dg * dg +
+    (2 + (255 - rMean) / 256) * db * db
+  );
+}
+
+/**
+ * Birbirine komşu bölgelerin renk tonu olarak en uzak renklerle eşleşmesini sağlayan
+ * graf-tabanlı renk atama optimizasyonu (8 bölge için < 0.2 ms).
+ */
+function optimizeAdjacentRegionColors(n, regions, rng) {
+  const paletteLen = REGION_PALETTE.length;
+  if (n > paletteLen) {
+    const fallback = Array.from({ length: n }, (_, i) => i);
+    return rng.shuffle(fallback);
+  }
+
+  // Komşuluk grafı ve ortak kenar ağırlıkları
+  const adj = Array.from({ length: n }, () => new Int16Array(n));
+  const pairs = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const g = regions[r * n + c];
+      if (c + 1 < n) {
+        const gR = regions[r * n + c + 1];
+        if (g !== gR) {
+          adj[g][gR]++;
+          adj[gR][g]++;
+        }
+      }
+      if (r + 1 < n) {
+        const gD = regions[(r + 1) * n + c];
+        if (g !== gD) {
+          adj[g][gD]++;
+          adj[gD][g]++;
+        }
+      }
+    }
+  }
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      if (adj[a][b] > 0) pairs.push([a, b, adj[a][b]]);
+    }
+  }
+
+  // Renk mesafe matrisi
+  const distMat = Array.from({ length: paletteLen }, (_, i) =>
+    Array.from({ length: paletteLen }, (_, j) =>
+      i === j ? 0 : perceptualColorDist(REGION_PALETTE[i].rgb, REGION_PALETTE[j].rgb)
+    )
+  );
+
+  function scoreMapping(perm) {
+    let minDist = Infinity;
+    let weightedSum = 0;
+    for (let i = 0; i < pairs.length; i++) {
+      const [a, b, w] = pairs[i];
+      const d = distMat[perm[a]][perm[b]];
+      if (d < minDist) minDist = d;
+      weightedSum += d * (1 + w * 0.25);
+    }
+    // Önce en yakın komşu çiftini maksimize et, eşitlikte toplam kontrastı artır
+    return minDist * 1000 + weightedSum;
+  }
+
+  let bestPerm = Array.from({ length: n }, (_, i) => i);
+  let bestScore = -1;
+
+  // 8 rastgele başlangıç + 2-opt yerel arama ile en yüksek komşu kontrastını bul
+  for (let trial = 0; trial < 8; trial++) {
+    const perm = Array.from({ length: n }, (_, i) => i);
+    rng.shuffle(perm);
+    let curScore = scoreMapping(perm);
+
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const tmp = perm[i];
+          perm[i] = perm[j];
+          perm[j] = tmp;
+          const sc = scoreMapping(perm);
+          if (sc > curScore + 1e-6) {
+            curScore = sc;
+            improved = true;
+          } else {
+            perm[j] = perm[i];
+            perm[i] = tmp;
+          }
+        }
+      }
+    }
+
+    if (curScore > bestScore) {
+      bestScore = curScore;
+      bestPerm = perm;
+    }
+  }
+
+  return bestPerm;
+}
+
+/**
  * Bir çözümün tüm 4 temel kuralı (her satır/sütun/bölgede tam 1 kedi + 8-komşusuzluk)
  * bağımsız olarak sağladığını kesin biçimde doğrular.
  */
@@ -299,9 +412,8 @@ export function generatePuzzle(size = 8, customSeed = null) {
 
       // Tekil çözüm matematiksel olarak kanıtlandı!
       if (!solveRes.hitNodeLimit && solveRes.solutions.length === 1) {
-        // Bölge ID'lerini görsel denge için rastgele permüte et (renk dağılımı daha hoş görünür)
-        const colorPerm = Array.from({ length: size }, (_, i) => i);
-        rng.shuffle(colorPerm);
+        // Komşu bölgelerin renk tonu olarak en uzak renkleri alması için graf-tabanlı eşleme
+        const colorPerm = optimizeAdjacentRegionColors(size, regions, rng);
         const remappedRegions = new Uint8Array(size * size);
         for (let i = 0; i < remappedRegions.length; i++) {
           remappedRegions[i] = colorPerm[regions[i]];
