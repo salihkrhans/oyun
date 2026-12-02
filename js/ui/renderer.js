@@ -99,7 +99,6 @@ export class BoardRenderer {
       n,
       regions,
       board,
-      validation,
       hint,
       hoverCell,
       pulsePhase = 0,
@@ -125,77 +124,28 @@ export class BoardRenderer {
     const tileSize = cs - tileGap;
     const tileRadius = Math.min(7, cs * 0.16);
 
-    // 2. Satır ve sütun koordinat etiketleri (1..8)
+    // 2. Satır ve sütun koordinat etiketleri (1..8) — sade, durum/ipucu göstergesi olmadan
     const labelFont = `700 ${cs <= 40 ? 10 : 11}px 'Cascadia Code', Consolas, monospace`;
-    const badgeR = cs <= 40 ? 8.5 : 10;
     ctx.font = labelFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const drawAxisBadge = (cx, cy, label, status, isHovered) => {
-      if (status === 'conflict') {
-        ctx.fillStyle = '#FEF3F2';
-        ctx.strokeStyle = '#F97066';
-      } else if (status === 'deadlock') {
-        ctx.fillStyle = '#FFFAEB';
-        ctx.strokeStyle = '#F79009';
-      } else if (status === 'completed') {
-        ctx.fillStyle = '#ECFDF3';
-        ctx.strokeStyle = '#32D583';
-      } else if (isHovered) {
-        ctx.fillStyle = '#EEF2F7';
-        ctx.strokeStyle = '#CBD5E1';
-      }
-
-      if (status !== 'normal' || isHovered) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, badgeR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-      }
-
-      ctx.fillStyle =
-        status === 'conflict'
-          ? '#D92D20'
-          : status === 'deadlock'
-            ? '#B54708'
-            : status === 'completed'
-              ? '#18794E'
-              : isHovered
-                ? '#1E242B'
-                : '#8A94A6';
+    const drawAxisLabel = (cx, cy, label, isHovered) => {
+      ctx.fillStyle = isHovered ? '#1E242B' : '#8A94A6';
       ctx.fillText(label, cx, cy + 0.5);
     };
 
     for (let i = 0; i < n; i++) {
-      const colStatus = validation?.conflictCols.has(i)
-        ? 'conflict'
-        : validation?.deadlockCols.has(i)
-          ? 'deadlock'
-          : validation?.completedCols.has(i)
-            ? 'completed'
-            : 'normal';
-      const rowStatus = validation?.conflictRows.has(i)
-        ? 'conflict'
-        : validation?.deadlockRows.has(i)
-          ? 'deadlock'
-          : validation?.completedRows.has(i)
-            ? 'completed'
-            : 'normal';
-
-      drawAxisBadge(
+      drawAxisLabel(
         ox + i * cs + cs / 2,
         oy / 2 + 1,
         String(i + 1),
-        colStatus,
         Boolean(hoverCell && hoverCell.c === i)
       );
-      drawAxisBadge(
+      drawAxisLabel(
         ox / 2 + 1,
         oy + i * cs + cs / 2,
         String(i + 1),
-        rowStatus,
         Boolean(hoverCell && hoverCell.r === i)
       );
     }
@@ -232,31 +182,7 @@ export class BoardRenderer {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Kilitlenmiş (Çıkmaz) birim uyarı taraması
-        if (validation && validation.hasDeadlock) {
-          const inDeadlock =
-            validation.deadlockRows.has(r) ||
-            validation.deadlockCols.has(c) ||
-            validation.deadlockRegions.has(g);
-          if (inDeadlock) {
-            ctx.save();
-            drawRoundRectPath(ctx, tx, ty, tileSize, tileSize, tileRadius);
-            ctx.clip();
-            ctx.fillStyle = 'rgba(247, 144, 9, 0.22)';
-            ctx.fillRect(tx, ty, tileSize, tileSize);
-            ctx.strokeStyle = 'rgba(181, 71, 8, 0.24)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            for (let d = -tileSize; d < tileSize * 2; d += 9) {
-              ctx.moveTo(tx + d, ty);
-              ctx.lineTo(tx + d - tileSize, ty + tileSize);
-            }
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Yanlış tıklama (CELL_WRONG) kırmızı zemin vurgusu (sınırların altında kalır)
+        // Yanlış kedi yoklaması (çift dokunuş -> CELL_WRONG) kırmızı zemin vurgusu
         if (board[idx] === CELL_WRONG) {
           const ef = effectByIdx.get(idx);
           const flash = ef && ef.type === 'wrong' ? (1 - ef.progress) * 0.28 : 0;

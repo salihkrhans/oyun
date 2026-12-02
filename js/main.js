@@ -472,7 +472,6 @@ class CatLogicGame {
       n: BOARD_SIZE,
       regions: this.puzzle.regions,
       board: this.board,
-      validation: this.validation,
       hint: this.activeHint,
       hoverCell: this.hoverCell,
       pulsePhase,
